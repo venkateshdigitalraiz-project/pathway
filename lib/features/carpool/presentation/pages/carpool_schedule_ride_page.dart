@@ -117,7 +117,10 @@ class _ScheduleRideView extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       GestureDetector(
-                        onTap: () => Navigator.of(context).pop(),
+                        onTap: () {
+                          FocusScope.of(context).unfocus();
+                          Navigator.of(context, rootNavigator: true).maybePop();
+                        },
                         behavior: HitTestBehavior.opaque,
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 8),

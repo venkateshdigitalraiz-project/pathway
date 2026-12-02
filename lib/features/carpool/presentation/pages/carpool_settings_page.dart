@@ -6,6 +6,7 @@ import '../../data/datasources/carpool_settings_local_data_source.dart';
 import '../../domain/entities/carpool_settings_entity.dart';
 import '../bloc/carpool_profile_bloc.dart';
 import '../bloc/carpool_settings_bloc.dart';
+import '../widgets/carpool_safety_advisory_alert.dart';
 
 /// Clean Architecture Carpool Settings Screen.
 /// Dynamically connects to CarpoolSettingsBloc (and /api/settings/carpool)
@@ -14,11 +15,7 @@ class CarpoolSettingsPage extends StatelessWidget {
   final CarpoolSettingsBloc? settingsBloc;
   final CarpoolProfileBloc? profileBloc;
 
-  const CarpoolSettingsPage({
-    super.key,
-    this.settingsBloc,
-    this.profileBloc,
-  });
+  const CarpoolSettingsPage({super.key, this.settingsBloc, this.profileBloc});
 
   @override
   Widget build(BuildContext context) {
@@ -74,11 +71,7 @@ class _SettingsView extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFEDE8FF),
-              Color(0xFFF7F5FE),
-              Colors.white,
-            ],
+            colors: [Color(0xFFEDE8FF), Color(0xFFF7F5FE), Colors.white],
             stops: [0.0, 0.35, 1.0],
           ),
         ),
@@ -89,8 +82,8 @@ class _SettingsView extends StatelessWidget {
             onRefresh: () async {
               try {
                 context.read<CarpoolSettingsBloc>().add(
-                      const FetchCarpoolSettingsEvent(forceRefresh: true),
-                    );
+                  const FetchCarpoolSettingsEvent(forceRefresh: true),
+                );
               } catch (_) {}
             },
             child: ListView(
@@ -154,25 +147,6 @@ class _SettingsView extends StatelessWidget {
                             strokeWidth: 2,
                             color: Color(0xFF5D24F7),
                           ),
-                        )
-                      else
-                        IconButton(
-                          icon: const Icon(
-                            Icons.refresh_rounded,
-                            color: Color(0xFF5D24F7),
-                            size: 22,
-                          ),
-                          onPressed: () {
-                            try {
-                              context.read<CarpoolSettingsBloc>().add(
-                                    const FetchCarpoolSettingsEvent(
-                                      forceRefresh: true,
-                                    ),
-                                  );
-                            } catch (_) {}
-                          },
-                          visualDensity: VisualDensity.compact,
-                          splashRadius: 20,
                         ),
                     ],
                   ),
@@ -181,7 +155,10 @@ class _SettingsView extends StatelessWidget {
                 const SizedBox(height: 12),
 
                 // ── 2. DYNAMIC SAFETY ADVISORIES (From API Response) ───────
-                _buildSafetyAdvisoriesSection(context, settings.safetyAdvisories),
+                _buildSafetyAdvisoriesSection(
+                  context,
+                  settings.safetyAdvisories,
+                ),
 
                 const SizedBox(height: 18),
 
@@ -204,7 +181,10 @@ class _SettingsView extends StatelessWidget {
     BuildContext context,
     List<CarpoolSafetyAdvisoryEntity> advisories,
   ) {
-    if (advisories.isEmpty) {
+    final filteredAdvisories =
+        CarpoolSafetyAdvisoryAlert.filterAdvancePaymentAlerts(advisories);
+
+    if (filteredAdvisories.isEmpty) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(16),
@@ -213,8 +193,8 @@ class _SettingsView extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: const Color(0xFFEDE8FF)),
         ),
-        child: Row(
-          children: const [
+        child: const Row(
+          children: [
             Icon(Icons.shield_outlined, color: Color(0xFF10B981), size: 22),
             SizedBox(width: 10),
             Text(
@@ -266,7 +246,7 @@ class _SettingsView extends StatelessWidget {
                 border: Border.all(color: const Color(0xFFFECACA)),
               ),
               child: Text(
-                '${advisories.length} Active Notice',
+                '${filteredAdvisories.length} Active Alert',
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -277,217 +257,10 @@ class _SettingsView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        ...advisories.map((adv) => _buildSingleAdvisoryCard(context, adv)),
+        ...filteredAdvisories.map(
+          (adv) => CarpoolSafetyAdvisoryAlert(advisory: adv),
+        ),
       ],
-    );
-  }
-
-  Widget _buildSingleAdvisoryCard(
-    BuildContext context,
-    CarpoolSafetyAdvisoryEntity adv,
-  ) {
-    final bool isSecurity =
-        adv.severity.toLowerCase().contains('security') ||
-        adv.severity.toLowerCase().contains('warning') ||
-        adv.severity.toLowerCase().contains('danger');
-
-    final Color cardBg =
-        isSecurity ? const Color(0xFFFFFBEB) : const Color(0xFFF7F5FE);
-    final Color cardBorder =
-        isSecurity ? const Color(0xFFFDE68A) : const Color(0xFFEDE8FF);
-    final Color badgeBg =
-        isSecurity ? const Color(0xFFFEF3C7) : const Color(0xFFEDE8FF);
-    final Color badgeFg =
-        isSecurity ? const Color(0xFFB45309) : const Color(0xFF5D24F7);
-    final IconData badgeIcon =
-        isSecurity ? Icons.shield_rounded : Icons.info_outline_rounded;
-
-    final List<String> modules = adv.module;
-    final List<String> platforms = adv.platform;
-
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cardBorder, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: (isSecurity ? const Color(0xFFF59E0B) : const Color(0xFF5D24F7))
-                .withOpacity(0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Top Header Row
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(badgeIcon, color: badgeFg, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      adv.title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: isSecurity
-                            ? const Color(0xFF78350F)
-                            : const Color(0xFF140D43),
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    if (adv.id.isNotEmpty) ...[
-                      const SizedBox(height: 1),
-                      Text(
-                        'ID: ${adv.id}',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: isSecurity
-                              ? const Color(0xFF92400E).withOpacity(0.8)
-                              : const Color(0xFF8B85A8),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (adv.severity.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: cardBorder),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.lock_outline_rounded, size: 10, color: badgeFg),
-                      const SizedBox(width: 3),
-                      Text(
-                        adv.severity.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: badgeFg,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-
-          const SizedBox(height: 10),
-
-          // Message Body
-          Text(
-            adv.message,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w500,
-              color: isSecurity
-                  ? const Color(0xFF78350F).withOpacity(0.95)
-                  : const Color(0xFF4B4668),
-              height: 1.45,
-            ),
-          ),
-
-          // Line 1: Module (e.g. "carpool")
-          if (modules.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 6,
-              runSpacing: 5,
-              children: modules.map(
-                (m) => _buildMiniTag(
-                  label: m,
-                  icon: Icons.directions_car_rounded,
-                  bgColor: Colors.white,
-                  fgColor: const Color(0xFF059669),
-                  borderColor: const Color(0xFFA7F3D0),
-                ),
-              ).toList(),
-            ),
-          ],
-
-          // Line 2: Next line Wrap widget with platform texts ("checkout", "chat", "banner", "ticket")
-          if (platforms.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 5,
-              children: platforms.map(
-                (p) => _buildMiniTag(
-                  label: p,
-                  bgColor: Colors.white,
-                  fgColor: isSecurity
-                      ? const Color(0xFFB45309)
-                      : const Color(0xFF5D24F7),
-                  borderColor: cardBorder,
-                ),
-              ).toList(),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMiniTag({
-    required String label,
-    IconData? icon,
-    required Color bgColor,
-    required Color fgColor,
-    required Color borderColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: borderColor, width: 1),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 10, color: fgColor),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              color: fgColor,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -544,7 +317,6 @@ class _SettingsView extends StatelessWidget {
       ),
     );
   }
-
 }
 
 class _SettingsRow extends StatelessWidget {
@@ -626,10 +398,6 @@ class _SettingsDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Divider(
-      height: 1,
-      thickness: 1,
-      color: Color(0xFFF3F0FD),
-    );
+    return const Divider(height: 1, thickness: 1, color: Color(0xFFF3F0FD));
   }
 }

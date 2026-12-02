@@ -14,7 +14,6 @@ import '../bloc/carpool_home_bloc.dart';
 import '../bloc/carpool_nav_cubit.dart';
 import 'carpool_find_ride_page.dart';
 import 'carpool_offer_ride_page.dart';
-import 'carpool_publish_ride_page.dart';
 import 'carpool_blabla_location_picker_page.dart';
 import 'start_ride_page.dart';
 import '../../domain/entities/available_rider_entity.dart';
@@ -160,115 +159,115 @@ class _CarpoolHomeView extends StatelessWidget {
   //   StartRidePage.show(context, ride: ride, passenger: passenger);
   // }
 
-  void _showDeclineBookingDialog(
-    BuildContext context,
-    AvailableRiderEntity booking,
-  ) {
-    final reasonController = TextEditingController();
-    showDialog<void>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
-          'Decline Ride Request',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF140D43),
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Please provide a reason for declining ${booking.riderName}\'s ride request:',
-              style: const TextStyle(fontSize: 13, color: Color(0xFF6B658C)),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: reasonController,
-              maxLines: 3,
-              decoration: InputDecoration(
-                hintText:
-                    'e.g. Vehicle maintenance issue, unable to accommodate passenger',
-                hintStyle: const TextStyle(
-                  fontSize: 12.5,
-                  color: Color(0xFF94A3B8),
-                ),
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(
-                    color: Color(0xFF5D24F7),
-                    width: 1.5,
-                  ),
-                ),
-                contentPadding: const EdgeInsets.all(12),
-              ),
-            ),
-          ],
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            ),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(
-                color: Color(0xFF64748B),
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final reason = reasonController.text.trim();
-              Navigator.pop(dialogCtx);
-              context.read<CarpoolHomeBloc>().add(
-                CarpoolHomeRejectBookingRequested(
-                  bookingId: booking.bookingId,
-                  reason: reason.isNotEmpty
-                      ? reason
-                      : 'Vehicle maintenance issue, unable to accommodate passenger',
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEF4444),
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text(
-              'OK',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // void _showDeclineBookingDialog(
+  //   BuildContext context,
+  //   AvailableRiderEntity booking,
+  // ) {
+  //   final reasonController = TextEditingController();
+  //   showDialog<void>(
+  //     context: context,
+  //     builder: (dialogCtx) => AlertDialog(
+  //       backgroundColor: Colors.white,
+  //       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+  //       title: const Text(
+  //         'Decline Ride Request',
+  //         style: TextStyle(
+  //           fontSize: 18,
+  //           fontWeight: FontWeight.w800,
+  //           color: Color(0xFF140D43),
+  //         ),
+  //       ),
+  //       content: Column(
+  //         mainAxisSize: MainAxisSize.min,
+  //         crossAxisAlignment: CrossAxisAlignment.start,
+  //         children: [
+  //           Text(
+  //             'Please provide a reason for declining ${booking.riderName}\'s ride request:',
+  //             style: const TextStyle(fontSize: 13, color: Color(0xFF6B658C)),
+  //           ),
+  //           const SizedBox(height: 14),
+  //           TextField(
+  //             controller: reasonController,
+  //             maxLines: 3,
+  //             decoration: InputDecoration(
+  //               hintText:
+  //                   'e.g. Vehicle maintenance issue, unable to accommodate passenger',
+  //               hintStyle: const TextStyle(
+  //                 fontSize: 12.5,
+  //                 color: Color(0xFF94A3B8),
+  //               ),
+  //               filled: true,
+  //               fillColor: const Color(0xFFF8FAFC),
+  //               border: OutlineInputBorder(
+  //                 borderRadius: BorderRadius.circular(14),
+  //                 borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+  //               ),
+  //               enabledBorder: OutlineInputBorder(
+  //                 borderRadius: BorderRadius.circular(14),
+  //                 borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+  //               ),
+  //               focusedBorder: OutlineInputBorder(
+  //                 borderRadius: BorderRadius.circular(14),
+  //                 borderSide: const BorderSide(
+  //                   color: Color(0xFF5D24F7),
+  //                   width: 1.5,
+  //                 ),
+  //               ),
+  //               contentPadding: const EdgeInsets.all(12),
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+  //       actions: [
+  //         TextButton(
+  //           onPressed: () => Navigator.pop(dialogCtx),
+  //           style: TextButton.styleFrom(
+  //             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+  //           ),
+  //           child: const Text(
+  //             'Cancel',
+  //             style: TextStyle(
+  //               color: Color(0xFF64748B),
+  //               fontSize: 14,
+  //               fontWeight: FontWeight.w700,
+  //             ),
+  //           ),
+  //         ),
+  //         ElevatedButton(
+  //           onPressed: () {
+  //             final reason = reasonController.text.trim();
+  //             Navigator.pop(dialogCtx);
+  //             context.read<CarpoolHomeBloc>().add(
+  //               CarpoolHomeRejectBookingRequested(
+  //                 bookingId: booking.bookingId,
+  //                 reason: reason.isNotEmpty
+  //                     ? reason
+  //                     : 'Vehicle maintenance issue, unable to accommodate passenger',
+  //               ),
+  //             );
+  //           },
+  //           style: ElevatedButton.styleFrom(
+  //             backgroundColor: const Color(0xFFEF4444),
+  //             elevation: 0,
+  //             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+  //             shape: RoundedRectangleBorder(
+  //               borderRadius: BorderRadius.circular(12),
+  //             ),
+  //           ),
+  //           child: const Text(
+  //             'OK',
+  //             style: TextStyle(
+  //               color: Colors.white,
+  //               fontSize: 14,
+  //               fontWeight: FontWeight.w700,
+  //             ),
+  //           ),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -596,72 +595,72 @@ class _CarpoolHomeView extends StatelessWidget {
                       const SizedBox(height: 22),
 
                       // Available Rider Header with Online/Offline Slide Switch
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          const Text(
-                            'Availible Rider',
-                            style: TextStyle(
-                              fontSize: 19.5,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF140D43),
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                          _OnlineOfflineSlideSwitch(
-                            isOnline: state.isOnline,
-                            onChanged: (val) {
-                              context.read<CarpoolHomeBloc>().add(
-                                CarpoolHomeToggleOnlineOffline(val),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
+                      // Row(
+                      //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      //   crossAxisAlignment: CrossAxisAlignment.center,
+                      //   children: [
+                      //     const Text(
+                      //       'Availible Rider',
+                      //       style: TextStyle(
+                      //         fontSize: 19.5,
+                      //         fontWeight: FontWeight.w800,
+                      //         color: Color(0xFF140D43),
+                      //         letterSpacing: -0.2,
+                      //       ),
+                      //     ),
+                      //     _OnlineOfflineSlideSwitch(
+                      //       isOnline: state.isOnline,
+                      //       onChanged: (val) {
+                      //         context.read<CarpoolHomeBloc>().add(
+                      //           CarpoolHomeToggleOnlineOffline(val),
+                      //         );
+                      //       },
+                      //     ),
+                      //   ],
+                      // ),
 
-                      const SizedBox(height: 14),
+                      // const SizedBox(height: 14),
 
-                      // Live User Event Raised from User Side (BOOKING_CREATED)
-                      if (!state.isOnline)
-                        _OfflineStateBanner(
-                          onGoOnline: () {
-                            context.read<CarpoolHomeBloc>().add(
-                              const CarpoolHomeToggleOnlineOffline(true),
-                            );
-                          },
-                        )
-                      else if (state.availableBookings.isNotEmpty)
-                        ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: state.availableBookings.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (context, index) {
-                            final booking = state.availableBookings[index];
-                            final isAccepting =
-                                state.acceptingBookingId == booking.bookingId;
-                            final isRejecting =
-                                state.rejectingBookingId == booking.bookingId;
-                            return _AvailableRiderCard(
-                              booking: booking,
-                              isAccepting: isAccepting,
-                              isRejecting: isRejecting,
-                              onAccept: () {
-                                context.read<CarpoolHomeBloc>().add(
-                                  CarpoolHomeAcceptBookingRequested(booking),
-                                );
-                              },
-                              onDismiss: () =>
-                                  _showDeclineBookingDialog(context, booking),
-                            );
-                          },
-                        )
-                      else
-                        const _ListeningForRidersCard(),
+                      // // Live User Event Raised from User Side (BOOKING_CREATED)
+                      // if (!state.isOnline)
+                      //   _OfflineStateBanner(
+                      //     onGoOnline: () {
+                      //       context.read<CarpoolHomeBloc>().add(
+                      //         const CarpoolHomeToggleOnlineOffline(true),
+                      //       );
+                      //     },
+                      //   )
+                      // else if (state.availableBookings.isNotEmpty)
+                      //   ListView.separated(
+                      //     shrinkWrap: true,
+                      //     physics: const NeverScrollableScrollPhysics(),
+                      //     itemCount: state.availableBookings.length,
+                      //     separatorBuilder: (_, __) =>
+                      //         const SizedBox(height: 12),
+                      //     itemBuilder: (context, index) {
+                      //       final booking = state.availableBookings[index];
+                      //       final isAccepting =
+                      //           state.acceptingBookingId == booking.bookingId;
+                      //       final isRejecting =
+                      //           state.rejectingBookingId == booking.bookingId;
+                      //       return _AvailableRiderCard(
+                      //         booking: booking,
+                      //         isAccepting: isAccepting,
+                      //         isRejecting: isRejecting,
+                      //         onAccept: () {
+                      //           context.read<CarpoolHomeBloc>().add(
+                      //             CarpoolHomeAcceptBookingRequested(booking),
+                      //           );
+                      //         },
+                      //         onDismiss: () =>
+                      //             _showDeclineBookingDialog(context, booking),
+                      //       );
+                      //     },
+                      //   )
+                      // else
+                      //   const _ListeningForRidersCard(),
 
-                      const SizedBox(height: 22),
+                      // const SizedBox(height: 22),
 
                       // Popular Routes Header
                       Row(
@@ -1590,6 +1589,7 @@ class _CitySkylineArtPainter extends CustomPainter {
 }
 
 /// A modern, smooth slide switch for toggling Driver/Rider Online & Offline status
+// ignore: unused_element
 class _OnlineOfflineSlideSwitch extends StatelessWidget {
   final bool isOnline;
   final ValueChanged<bool> onChanged;
@@ -1737,6 +1737,7 @@ class _OnlineOfflineSlideSwitch extends StatelessWidget {
 }
 
 /// Card displaying a live rider booking raised via socket `BOOKING_CREATED`
+// ignore: unused_element
 class _AvailableRiderCard extends StatelessWidget {
   final AvailableRiderEntity booking;
   final bool isAccepting;
@@ -1746,7 +1747,9 @@ class _AvailableRiderCard extends StatelessWidget {
 
   const _AvailableRiderCard({
     required this.booking,
+    // ignore: unused_element_parameter
     this.isAccepting = false,
+    // ignore: unused_element_parameter
     this.isRejecting = false,
     required this.onAccept,
     required this.onDismiss,
@@ -2119,6 +2122,7 @@ class _AvailableRiderCard extends StatelessWidget {
 }
 
 /// Offline status banner shown when driver is offline
+// ignore: unused_element
 class _OfflineStateBanner extends StatelessWidget {
   final VoidCallback onGoOnline;
 
@@ -2207,6 +2211,7 @@ class _OfflineStateBanner extends StatelessWidget {
 }
 
 /// Active listening card when online and waiting for new BOOKING_CREATED events
+// ignore: unused_element
 class _ListeningForRidersCard extends StatelessWidget {
   const _ListeningForRidersCard();
 

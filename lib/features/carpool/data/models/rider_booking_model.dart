@@ -19,6 +19,8 @@ class RiderBookingModel extends RiderBookingEntity {
     super.vehicleNumber,
     super.vehicleModel,
     super.otpCode,
+    super.pickupOtp,
+    super.bookingCode,
     super.passengerNotes,
   });
 
@@ -140,25 +142,37 @@ class RiderBookingModel extends RiderBookingEntity {
             ? '$vehicleModel • $vehicleNumber'
             : vehicleModel)
         : (vehicleNumber ?? '');
-    final otpCode = json['otpCode']?.toString() ?? json['otp']?.toString();
+    final pickupOtp = json['pickupOtp']?.toString().trim();
+    final otpCode = pickupOtp != null && pickupOtp.isNotEmpty
+        ? pickupOtp
+        : (json['otpCode']?.toString().trim() ?? json['otp']?.toString().trim());
+    final bookingCode =
+        json['bookingCode']?.toString().trim() ?? json['code']?.toString().trim();
     final passengerNotes =
         json['passengerNotes']?.toString() ??
         json['notes']?.toString() ??
         rideMap?['notes']?.toString();
 
-    // 6. Status: check 'bookingStatus' first (API sends "bookingStatus": "confirmed" / "cancelled"), then 'status'
-    RiderBookingStatus status = RiderBookingStatus.confirmed;
+    // 6. Status: check 'bookingStatus' first (API sends "pending", "accepted", "confirmed", "completed", "cancelled"), then 'status'
+    RiderBookingStatus status = RiderBookingStatus.pending;
     final statusStr = (json['bookingStatus'] ?? json['status'])
         ?.toString()
         .toLowerCase()
         .trim();
-    if (statusStr != null) {
-      if (statusStr == 'completed') {
-        status = RiderBookingStatus.completed;
-      } else if (statusStr == 'cancelled' || statusStr == 'canceled') {
-        status = RiderBookingStatus.cancelled;
-      } else {
+    if (statusStr != null && statusStr.isNotEmpty) {
+      if (statusStr == 'pending' || statusStr == 'requested') {
+        status = RiderBookingStatus.pending;
+      } else if (statusStr == 'accepted') {
+        status = RiderBookingStatus.accepted;
+      } else if (statusStr == 'confirmed' || statusStr == 'booking confirmed') {
         status = RiderBookingStatus.confirmed;
+      } else if (statusStr == 'completed') {
+        status = RiderBookingStatus.completed;
+      } else if (statusStr == 'cancelled' ||
+          statusStr == 'canceled' ||
+          statusStr == 'rejected' ||
+          statusStr == 'declined') {
+        status = RiderBookingStatus.cancelled;
       }
     }
 
@@ -183,6 +197,8 @@ class RiderBookingModel extends RiderBookingEntity {
       bookingDate: bookingDate,
       vehicleNumber: vehicleNumber,
       otpCode: otpCode,
+      pickupOtp: pickupOtp,
+      bookingCode: bookingCode,
       passengerNotes: passengerNotes,
     );
   }
@@ -205,6 +221,8 @@ class RiderBookingModel extends RiderBookingEntity {
     'bookingDate': bookingDate.toIso8601String(),
     'vehicleNumber': vehicleNumber,
     'otpCode': otpCode,
+    'pickupOtp': pickupOtp,
+    'bookingCode': bookingCode,
     'passengerNotes': passengerNotes,
   };
 
@@ -233,6 +251,8 @@ class RiderBookingModel extends RiderBookingEntity {
       vehicleNumber: vehicleNumber ?? this.vehicleNumber,
       vehicleModel: vehicleModel ?? this.vehicleModel,
       otpCode: otpCode,
+      pickupOtp: pickupOtp,
+      bookingCode: bookingCode,
       passengerNotes: passengerNotes ?? this.passengerNotes,
     );
   }

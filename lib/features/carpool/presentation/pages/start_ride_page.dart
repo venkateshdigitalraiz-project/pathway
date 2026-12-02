@@ -7,8 +7,10 @@ import 'package:intl/intl.dart';
 import '../../../../core/utils/carpool_formatters.dart';
 import '../../../../core/utils/carpool_status.dart';
 import '../../domain/entities/carpool_entities.dart';
+import '../../domain/entities/carpool_ride_review_entity.dart';
 import '../../domain/entities/start_ride_entity.dart';
 import '../bloc/start_ride_bloc.dart';
+import '../widgets/carpool_ride_completed_and_review_pages.dart';
 
 /// Single-class comprehensive Clean Architecture Start Ride flow.
 /// Accurately implements all screens shown in the design:
@@ -68,14 +70,31 @@ class StartRidePage extends StatelessWidget {
           (curr.isCompleted && !prev.isCompleted),
       listener: (context, state) {
         if (state.isCompleted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Ride completed successfully! Great job!'),
-              backgroundColor: Color(0xFF10B981),
-              behavior: SnackBarBehavior.floating,
+          final currentRide = state.ride ?? ride;
+          final effectivePassenger =
+              _getEffectivePassenger(state, currentRide);
+          final reviewInfo = CarpoolRideReviewInfoEntity(
+            rideId: currentRide.id,
+            bookingId: effectivePassenger.id,
+            fromAddress: effectivePassenger.pickupLocation.isNotEmpty
+                ? effectivePassenger.pickupLocation
+                : currentRide.from,
+            toAddress: effectivePassenger.dropoffLocation.isNotEmpty
+                ? effectivePassenger.dropoffLocation
+                : currentRide.to,
+            rideDate: DateFormat('dd MMM, yyyy').format(currentRide.departure),
+            rideTime: DateFormat('h:mm a').format(currentRide.departure),
+            personName: effectivePassenger.name,
+            personRole: 'Passenger',
+            personRating: effectivePassenger.rating,
+            personAvatar: effectivePassenger.avatarUrl,
+            isVerified: true,
+          );
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => CarpoolRideCompletedPage(rideInfo: reviewInfo),
             ),
           );
-          Navigator.of(context).pop();
           return;
         }
 

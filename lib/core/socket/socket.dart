@@ -40,6 +40,19 @@ class SocketService {
   static const String eventRideBooked = 'ride_booked';
   static const String eventSlotBooked = 'slot_booked';
 
+  /// Carpool 1-to-1 Booking Chat Client -> Server events
+  static const String eventJoinBookingChat = 'carpool:join_booking_chat';
+  static const String eventLeaveBookingChat = 'carpool:leave_booking_chat';
+  static const String eventSendBookingMessage = 'carpool:send_message';
+  static const String eventBookingTyping = 'carpool:typing';
+
+  /// Carpool 1-to-1 Booking Chat Server -> Client events
+  static const String eventBookingChatJoined = 'carpool:booking_chat_joined';
+  static const String eventBookingNewMessage = 'carpool:new_message';
+  static const String eventBookingMessagesRead = 'carpool:messages_read';
+  static const String eventCarpoolChatMessage = 'CARPOOL_CHAT_MESSAGE';
+  static const String eventBookingChatError = 'carpool:chat_error';
+
   // ──────────────────────────────────────────────
   //  Internal state
   // ──────────────────────────────────────────────
@@ -65,6 +78,35 @@ class SocketService {
   /// Fires every time any socket event is received from the server.
   final _anyEventController = StreamController<Map<String, dynamic>>.broadcast();
   Stream<Map<String, dynamic>> get onAnyEvent => _anyEventController.stream;
+
+  /// Carpool Booking Chat Server -> Client streams
+  final _bookingChatJoinedController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get onBookingChatJoined =>
+      _bookingChatJoinedController.stream;
+
+  final _bookingNewMessageController = StreamController<dynamic>.broadcast();
+  Stream<dynamic> get onBookingNewMessage => _bookingNewMessageController.stream;
+
+  final _bookingMessagesReadController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get onBookingMessagesRead =>
+      _bookingMessagesReadController.stream;
+
+  final _bookingTypingController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get onBookingTyping =>
+      _bookingTypingController.stream;
+
+  final _carpoolChatMessageController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get onCarpoolChatMessage =>
+      _carpoolChatMessageController.stream;
+
+  final _bookingChatErrorController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get onBookingChatError =>
+      _bookingChatErrorController.stream;
 
   // ──────────────────────────────────────────────
   //  Accessors
@@ -235,6 +277,53 @@ class SocketService {
   }
 
   // ──────────────────────────────────────────────
+  //  Carpool 1-to-1 Booking Chat Helpers (Client -> Server)
+  // ──────────────────────────────────────────────
+
+  /// Joins room `booking:<bookingId>` after verifying driver/passenger access.
+  void joinBookingChat(String bookingId) {
+    if (bookingId.trim().isEmpty) return;
+    _printLog('💬 [SocketService] Joining booking chat: $bookingId');
+    emit(eventJoinBookingChat, {'bookingId': bookingId.trim()});
+  }
+
+  /// Leaves room `booking:<bookingId>` without disconnecting the shared socket.
+  void leaveBookingChat(String bookingId) {
+    if (bookingId.trim().isEmpty) return;
+    _printLog('💬 [SocketService] Leaving booking chat: $bookingId');
+    emit(eventLeaveBookingChat, {'bookingId': bookingId.trim()});
+  }
+
+  /// Emits a real-time chat message via `carpool:send_message`.
+  void sendBookingChatMessage({
+    required String bookingId,
+    required String message,
+    String messageType = 'text',
+    String? senderName,
+  }) {
+    if (bookingId.trim().isEmpty || message.trim().isEmpty) return;
+    emit(eventSendBookingMessage, {
+      'bookingId': bookingId.trim(),
+      'message': message.trim(),
+      'messageType': messageType,
+      if (senderName != null && senderName.trim().isNotEmpty)
+        'senderName': senderName.trim(),
+    });
+  }
+
+  /// Broadcasts typing indicator to the other participant in `booking:<bookingId>`.
+  void emitBookingChatTyping({
+    required String bookingId,
+    required bool isTyping,
+  }) {
+    if (bookingId.trim().isEmpty) return;
+    emit(eventBookingTyping, {
+      'bookingId': bookingId.trim(),
+      'isTyping': isTyping,
+    });
+  }
+
+  // ──────────────────────────────────────────────
   //  Event Subscriptions
   // ──────────────────────────────────────────────
 
@@ -280,6 +369,12 @@ class SocketService {
     _disconnectedController.close();
     _bookingCreatedController.close();
     _anyEventController.close();
+    _bookingChatJoinedController.close();
+    _bookingNewMessageController.close();
+    _bookingMessagesReadController.close();
+    _bookingTypingController.close();
+    _carpoolChatMessageController.close();
+    _bookingChatErrorController.close();
   }
 
   // ──────────────────────────────────────────────
@@ -312,9 +407,16 @@ class SocketService {
           .setReconnectionAttempts(999999) // retry indefinitely
           .enableAutoConnect();
 
+      final String? resolvedUserId = _resolveAuthUserId(token);
+
       if (token.isNotEmpty) {
+        final authMap = <String, dynamic>{
+          'token': token,
+          if (resolvedUserId != null && resolvedUserId.isNotEmpty)
+            'userId': resolvedUserId,
+        };
         optionBuilder
-            .setAuth({'token': token})
+            .setAuth(authMap)
             .setQuery({'token': token})
             .setExtraHeaders({'Authorization': 'Bearer $token'});
       }
@@ -386,6 +488,31 @@ class SocketService {
 
       _anyEventController.add({'event': eventName, 'data': data});
 
+      final Map<String, dynamic> mapData = data is Map
+          ? Map<String, dynamic>.from(data)
+          : <String, dynamic>{'data': data};
+
+      switch (eventName) {
+        case eventBookingChatJoined:
+          _bookingChatJoinedController.add(mapData);
+          break;
+        case eventBookingNewMessage:
+          _bookingNewMessageController.add(data);
+          break;
+        case eventBookingMessagesRead:
+          _bookingMessagesReadController.add(mapData);
+          break;
+        case eventBookingTyping:
+          _bookingTypingController.add(mapData);
+          break;
+        case eventCarpoolChatMessage:
+          _carpoolChatMessageController.add(mapData);
+          break;
+        case eventBookingChatError:
+          _bookingChatErrorController.add(mapData);
+          break;
+      }
+
       // Forward to booking controller if event is a driver booking request
       // (Exclude BOOKING_CONFIRMED which is passenger-facing confirmation)
       final upper = eventName.toUpperCase();
@@ -435,6 +562,45 @@ class SocketService {
     _socket!.onReconnectFailed((_) {
       _printLog('💀 [SocketService] All reconnect attempts exhausted.');
     });
+  }
+
+  String? _resolveAuthUserId(String token) {
+    try {
+      final userData = _storageService.getUserData();
+      dynamic rawId =
+          userData?['_id'] ?? userData?['id'] ?? userData?['userId'];
+      if (rawId == null && userData?['user'] is Map) {
+        final nested = userData!['user'] as Map;
+        rawId = nested['_id'] ?? nested['id'] ?? nested['userId'];
+      }
+      final candidate = rawId?.toString().trim();
+      if (candidate != null && candidate.isNotEmpty) return candidate;
+
+      final profileId = _storageService.getUserProfile()?.id.trim();
+      if (profileId != null &&
+          profileId.isNotEmpty &&
+          !profileId.startsWith('usr_')) {
+        return profileId;
+      }
+
+      if (token.contains('.')) {
+        final parts = token.split('.');
+        if (parts.length >= 2) {
+          final normalized = base64Url.normalize(parts[1]);
+          final decoded = jsonDecode(utf8.decode(base64Url.decode(normalized)));
+          if (decoded is Map) {
+            final jwtId = (decoded['id'] ??
+                    decoded['_id'] ??
+                    decoded['userId'] ??
+                    decoded['sub'])
+                ?.toString()
+                .trim();
+            if (jwtId != null && jwtId.isNotEmpty) return jwtId;
+          }
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   void _printLog(String message) {

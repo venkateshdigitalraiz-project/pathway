@@ -27,8 +27,7 @@ class ApiEndpoints {
   /// Carpool endpoints
   static const String calculatePricing =
       '$baseUrl/api/carpool/pricing/calculate';
-  static const String publishRide =
-      '$baseUrl/api/carpool/rides/publish';
+  static const String publishRide = '$baseUrl/api/carpool/rides/publish';
   static const String myPublishedRides =
       '$baseUrl/api/carpool/my-published-rides';
   static const String myBookings = '$baseUrl/api/carpool/my-bookings';
@@ -40,10 +39,16 @@ class ApiEndpoints {
   static String bookRide(String id) => '$baseUrl/api/carpool/rides/$id/book';
   static String acceptBooking(String id) =>
       '$baseUrl/api/carpool/bookings/$id/accept';
+  static String verifyBookingOtp(String id) =>
+      '$baseUrl/api/carpool/bookings/$id/verify-otp';
   static String rejectBooking(String id) =>
       '$baseUrl/api/carpool/bookings/$id/reject';
   static String cancelBooking(String id) =>
       '$baseUrl/api/carpool/bookings/$id/cancel';
+  static String bookingChat(String id) =>
+      '$baseUrl/api/carpool/bookings/$id/chat';
+  static String markBookingChatRead(String id) =>
+      '$baseUrl/api/carpool/bookings/$id/chat/read';
   static String cancelRide(String id) =>
       '$baseUrl/api/carpool/rides/$id/cancel';
 }

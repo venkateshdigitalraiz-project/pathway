@@ -253,6 +253,7 @@ class _BlaBlaLocationPickerViewState extends State<_BlaBlaLocationPickerView> {
       return;
     }
 
+    FocusScope.of(context).unfocus();
     WhereIsTheRoutePage.show(
       context,
       origin: state.pickupPlace!,
@@ -260,10 +261,10 @@ class _BlaBlaLocationPickerViewState extends State<_BlaBlaLocationPickerView> {
     );
   }
 
-  void _onConfirmPickupPressed(
+  Future<void> _onConfirmPickupPressed(
     BuildContext context,
     CarpoolLocationPickerState state,
-  ) {
+  ) async {
     final currentPickup =
         state.pickupPlace ??
         CarpoolPlaceEntity(
@@ -278,11 +279,17 @@ class _BlaBlaLocationPickerViewState extends State<_BlaBlaLocationPickerView> {
           lng: state.mapCenterLng,
         );
 
-    CarpoolBlaBlaLocationPickerPage.show(
+    FocusScope.of(context).unfocus();
+    await CarpoolBlaBlaLocationPickerPage.show(
       context,
       initialStep: CarpoolLocationStep.dropoff,
       initialPickup: currentPickup,
     );
+    if (context.mounted) {
+      context.read<CarpoolLocationPickerBloc>().add(
+        const CarpoolLocationPickerStepChanged(CarpoolLocationStep.pickup),
+      );
+    }
   }
 
   void _onConfirmDropoffPressed(
@@ -305,6 +312,7 @@ class _BlaBlaLocationPickerViewState extends State<_BlaBlaLocationPickerView> {
         );
 
     if (origin != null) {
+      FocusScope.of(context).unfocus();
       WhereIsTheRoutePage.show(
         context,
         origin: origin,
@@ -682,7 +690,10 @@ class _BlaBlaLocationPickerViewState extends State<_BlaBlaLocationPickerView> {
           color: Color(0xFF1E293B),
           size: 20,
         ),
-        onPressed: () => Navigator.of(context).maybePop(),
+        onPressed: () {
+          FocusScope.of(context).unfocus();
+          Navigator.of(context, rootNavigator: true).maybePop();
+        },
       ),
       title: Text(
         state.step == CarpoolLocationStep.pickup

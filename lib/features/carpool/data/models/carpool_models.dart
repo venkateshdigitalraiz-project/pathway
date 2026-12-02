@@ -516,6 +516,16 @@ class CarpoolMessageModel extends CarpoolMessageEntity {
     required super.timeAgo,
     required super.unreadCount,
     required super.category,
+    super.avatarUrl,
+    super.isGroup = false,
+    super.isOnline = true,
+    super.subtitleStatus = 'online',
+    super.chatHistory = const [],
+    super.rideRoute,
+    super.rideDate,
+    super.departureTime,
+    super.participantRole,
+    super.memberCount = 0,
   });
 
   factory CarpoolMessageModel.fromJson(Map<String, dynamic> json) =>
@@ -527,5 +537,14 @@ class CarpoolMessageModel extends CarpoolMessageEntity {
         unreadCount: json['unreadCount'] as int,
         category:
             CarpoolMessageCategory.values.byName(json['category'] as String),
+        avatarUrl: json['avatarUrl'] as String?,
+        isGroup: json['isGroup'] as bool? ?? false,
+        isOnline: json['isOnline'] as bool? ?? true,
+        subtitleStatus: json['subtitleStatus'] as String? ?? 'online',
+        rideRoute: json['rideRoute'] as String?,
+        rideDate: json['rideDate'] as String?,
+        departureTime: json['departureTime'] as String?,
+        participantRole: json['participantRole'] as String?,
+        memberCount: (json['memberCount'] as num?)?.toInt() ?? 0,
       );
 }

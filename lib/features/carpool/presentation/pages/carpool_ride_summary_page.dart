@@ -401,7 +401,13 @@ class _RideSummaryViewState extends State<_RideSummaryView> {
                     child: Row(
                       children: [
                         GestureDetector(
-                          onTap: () => Navigator.of(context).pop(),
+                          onTap: () {
+                            FocusScope.of(context).unfocus();
+                            Navigator.of(
+                              context,
+                              rootNavigator: true,
+                            ).maybePop();
+                          },
                           behavior: HitTestBehavior.opaque,
                           child: Container(
                             width: 42,

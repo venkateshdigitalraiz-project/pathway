@@ -12,8 +12,10 @@ import '../../domain/entities/my_publish_ride_details_entity.dart';
 import '../../domain/usecases/accept_booking_usecase.dart';
 import '../../domain/usecases/get_my_publish_ride_details_usecase.dart';
 import '../../domain/usecases/reject_booking_usecase.dart';
+import '../../domain/usecases/verify_pickup_otp_usecase.dart';
 import '../bloc/my_publish_ride_details_bloc.dart';
-import 'start_ride_page.dart';
+import '../widgets/carpool_chat_detail_page.dart';
+import 'carpool_shell_page.dart';
 
 /// Screen displaying the full details of a published ride for the driver.
 /// Clean Architecture implementation powered by [MyPublishRideDetailsBloc].
@@ -40,6 +42,9 @@ class MyPublishRideDetailsPage extends StatelessWidget {
         rejectBooking: RejectBookingUseCase(
           CarpoolRepositoryImpl(CarpoolMockDataSource()),
         ),
+        // verifyPickupOtp: VerifyPickupOtpUseCase(
+        //   MyPublishRideDetailsRepositoryImpl(),
+        // ),
       )..add(MyPublishRideDetailsFetchRequested(rideId)),
       child: _MyPublishRideDetailsView(
         rideId: rideId,
@@ -438,7 +443,9 @@ class _MyPublishRideDetailsView extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (ride.totalDistance != null && ride.totalDistance! > 0) ...[
+                if ((ride.totalDistance != null && ride.totalDistance! > 0) ||
+                    (ride.tollDuration != null &&
+                        ride.tollDuration!.isNotEmpty)) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -449,7 +456,14 @@ class _MyPublishRideDetailsView extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '${ride.totalDistance!.toStringAsFixed(0)} km',
+                      [
+                        if (ride.totalDistance != null &&
+                            ride.totalDistance! > 0)
+                          '${ride.totalDistance!.toStringAsFixed(0)} km',
+                        if (ride.tollDuration != null &&
+                            ride.tollDuration!.isNotEmpty)
+                          ride.tollDuration!,
+                      ].join(' • '),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 11,
@@ -471,7 +485,8 @@ class _MyPublishRideDetailsView extends StatelessWidget {
             title: ride.originAddress.isNotEmpty
                 ? ride.originAddress
                 : 'Starting Point',
-            subtitle: (ride.originCity.isNotEmpty &&
+            subtitle:
+                (ride.originCity.isNotEmpty &&
                     ride.originCity != ride.originAddress)
                 ? ride.originCity
                 : null,
@@ -499,14 +514,13 @@ class _MyPublishRideDetailsView extends StatelessWidget {
                 a = a.replaceAll(RegExp(r'^,\s*|,\s*$'), '');
                 if (ride.stopovers[i].state.isNotEmpty &&
                     !a.toLowerCase().contains(
-                        ride.stopovers[i].state.toLowerCase())) {
+                      ride.stopovers[i].state.toLowerCase(),
+                    )) {
                   a = a.isNotEmpty
                       ? '$a • ${ride.stopovers[i].state}'
                       : ride.stopovers[i].state;
                 }
-                return (a.isNotEmpty && a != ride.stopovers[i].city)
-                    ? a
-                    : null;
+                return (a.isNotEmpty && a != ride.stopovers[i].city) ? a : null;
               }(),
               showLineBelow: true,
             ),
@@ -520,7 +534,8 @@ class _MyPublishRideDetailsView extends StatelessWidget {
             title: ride.destinationAddress.isNotEmpty
                 ? ride.destinationAddress
                 : 'Destination',
-            subtitle: (ride.destinationCity.isNotEmpty &&
+            subtitle:
+                (ride.destinationCity.isNotEmpty &&
                     ride.destinationCity != ride.destinationAddress)
                 ? ride.destinationCity
                 : null,
@@ -569,10 +584,7 @@ class _MyPublishRideDetailsView extends StatelessWidget {
                 ),
                 if (showLineBelow)
                   Expanded(
-                    child: Container(
-                      width: 2,
-                      color: const Color(0xFFE2E8F0),
-                    ),
+                    child: Container(width: 2, color: const Color(0xFFE2E8F0)),
                   ),
               ],
             ),
@@ -688,7 +700,7 @@ class _MyPublishRideDetailsView extends StatelessWidget {
               child: _metricCard(
                 title: 'Passengers',
                 value: '${ride.totalPassengers}',
-                subtitle: '${ride.bookings.length} confirmed booking(s)',
+                subtitle: '${ride.confirmedBookingsCount} confirmed booking(s)',
                 icon: Icons.people_alt_rounded,
                 iconColor: const Color(0xFF0284C7),
                 bgColor: const Color(0xFFE0F2FE),
@@ -1004,7 +1016,7 @@ class _MyPublishRideDetailsView extends StatelessWidget {
               final passenger = ride.bookings[index];
               return _buildPassengerCard(
                 context,
-                rideId: ride.id,
+                ride: ride,
                 passenger: passenger,
                 isProcessing: processingBookingId == passenger.id,
               );
@@ -1016,20 +1028,18 @@ class _MyPublishRideDetailsView extends StatelessWidget {
 
   Widget _buildPassengerCard(
     BuildContext context, {
-    required String rideId,
+    required MyPublishRideDetailsEntity ride,
     required MyPublishRidePassengerEntity passenger,
     bool isProcessing = false,
   }) {
+    final String rideId = ride.id;
     final bool hasAvatar =
         passenger.passengerAvatar != null &&
         passenger.passengerAvatar!.trim().isNotEmpty;
     final bool isPaid = passenger.paymentStatus.toLowerCase() == 'paid';
     final String statusLower = passenger.bookingStatus.trim().toLowerCase();
-    final bool isConfirmed =
-        statusLower == 'confirmed' || statusLower == 'accepted';
-    final bool isCancelled = statusLower == 'cancelled' ||
-        statusLower == 'rejected' ||
-        statusLower == 'declined';
+    final bool isCancelled = passenger.isCancelled;
+    final bool isConfirmed = passenger.isConfirmed;
     final bool showActionButtons = !isConfirmed && !isCancelled;
 
     return Container(
@@ -1188,6 +1198,74 @@ class _MyPublishRideDetailsView extends StatelessWidget {
               ),
             ],
           ),
+          if (passenger.otpVerified || passenger.boardedAt != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFECFDF5),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFFA7F3D0)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 13,
+                        color: Color(0xFF059669),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        passenger.boardedAt != null
+                            ? 'Boarded'
+                            : 'OTP Verified',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF047857),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (isCancelled &&
+              ((passenger.cancellationReason != null &&
+                      passenger.cancellationReason!.trim().isNotEmpty) ||
+                  passenger.refundAmount > 0)) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFFECACA)),
+              ),
+              child: Text(
+                [
+                  if (passenger.cancellationReason != null &&
+                      passenger.cancellationReason!.trim().isNotEmpty)
+                    'Reason: ${passenger.cancellationReason!.trim()}',
+                  if (passenger.refundAmount > 0)
+                    'Refund: ₹${passenger.refundAmount} (${passenger.refundPercentage}%)',
+                ].join(' • '),
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFFB91C1C),
+                ),
+              ),
+            ),
+          ],
           if (passenger.fromAddress.isNotEmpty ||
               passenger.toAddress.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -1223,7 +1301,27 @@ class _MyPublishRideDetailsView extends StatelessWidget {
             ),
           ],
 
-          // Action row (Reject & Accept) when pending; Status banner when confirmed/cancelled
+          // 4-Digit Pickup OTP Box whenever Chat is shown (confirmed/accepted) and not yet verified
+          if (isConfirmed &&
+              !passenger.otpVerified &&
+              passenger.boardedAt == null) ...[
+            const SizedBox(height: 12),
+            _PassengerOtpVerificationCard(
+              key: ValueKey('otp_card_${passenger.id}'),
+              isProcessing: isProcessing,
+              onSubmit: (otp) {
+                context.read<MyPublishRideDetailsBloc>().add(
+                  MyPublishRideDetailsVerifyOtpRequested(
+                    rideId: rideId,
+                    bookingId: passenger.id,
+                    otp: otp,
+                  ),
+                );
+              },
+            ),
+          ],
+
+          // Action row (Reject, Accept & Chat) when pending; Status banner + Chat when confirmed/cancelled
           const SizedBox(height: 14),
           const Divider(height: 1, color: Color(0xFFF1F5F9)),
           const SizedBox(height: 12),
@@ -1269,7 +1367,7 @@ class _MyPublishRideDetailsView extends StatelessWidget {
                                 size: 16,
                                 color: Color(0xFFEF4444),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 5),
                             ],
                             const Text(
                               'Reject',
@@ -1285,7 +1383,7 @@ class _MyPublishRideDetailsView extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
 
                 // Accept Button
                 Expanded(
@@ -1297,11 +1395,11 @@ class _MyPublishRideDetailsView extends StatelessWidget {
                           ? null
                           : () {
                               context.read<MyPublishRideDetailsBloc>().add(
-                                    MyPublishRideDetailsAcceptBookingRequested(
-                                      rideId: rideId,
-                                      bookingId: passenger.id,
-                                    ),
-                                  );
+                                MyPublishRideDetailsAcceptBookingRequested(
+                                  rideId: rideId,
+                                  bookingId: passenger.id,
+                                ),
+                              );
                             },
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
@@ -1336,13 +1434,13 @@ class _MyPublishRideDetailsView extends StatelessWidget {
                                 size: 16,
                                 color: Colors.white,
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 5),
                             ],
                             Flexible(
                               child: Text(
                                 isProcessing ? 'Processing…' : 'Accept',
                                 style: const TextStyle(
-                                  fontSize: 13.5,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w800,
                                   color: Colors.white,
                                 ),
@@ -1359,36 +1457,182 @@ class _MyPublishRideDetailsView extends StatelessWidget {
               ],
             )
           else
-            _buildStatusBanner(statusLower),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildStatusBanner(
+                    statusLower,
+                    isOtpVerified:
+                        passenger.otpVerified || passenger.boardedAt != null,
+                  ),
+                ),
+                if (isConfirmed) ...[
+                  const SizedBox(width: 10),
+                  _buildPassengerChatButton(
+                    context,
+                    onTap: () => _openPassengerChat(context, ride, passenger),
+                  ),
+                ],
+              ],
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildStatusBanner(String statusLower) {
-    final bool isConfirmed =
-        statusLower == 'confirmed' || statusLower == 'accepted';
-    final bool isCancelled = statusLower == 'cancelled' ||
+  /// Eye-catching gradient Chat button for Driver-to-Passenger communication
+  Widget _buildPassengerChatButton(
+    BuildContext context, {
+    required VoidCallback onTap,
+    bool compact = false,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 42,
+          padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0A74FF), Color(0xFF5D24F7)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0A74FF).withOpacity(0.28),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.chat_bubble_rounded,
+                size: 15,
+                color: Colors.white,
+              ),
+              if (!compact) ...[
+                const SizedBox(width: 6),
+                const Text(
+                  'Chat',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openPassengerChat(
+    BuildContext context,
+    MyPublishRideDetailsEntity ride,
+    MyPublishRidePassengerEntity passenger,
+  ) {
+    final String from = passenger.fromAddress.isNotEmpty
+        ? passenger.fromAddress
+        : ride.originAddress;
+    final String to = passenger.toAddress.isNotEmpty
+        ? passenger.toAddress
+        : ride.destinationAddress;
+
+    final chatMessage = CarpoolMessageEntity(
+      id: 'passenger_${passenger.id}',
+      senderName: passenger.passengerName,
+      preview:
+          'Booking ${passenger.bookingCode} • ${passenger.seatsBooked} seat(s)',
+      timeAgo: 'Now',
+      unreadCount: 0,
+      category: CarpoolMessageCategory.rides,
+      avatarUrl: passenger.passengerAvatar,
+      isOnline: true,
+      subtitleStatus: passenger.passengerPhone.isNotEmpty
+          ? '${passenger.passengerPhone} • online'
+          : 'online',
+      rideRoute: '$from → $to',
+      participantRole: 'Passenger',
+      chatHistory: [
+        CarpoolChatBubbleEntity(
+          id: 'init_${passenger.id}',
+          text:
+              'Booking ${passenger.bookingCode} (${passenger.seatsBooked} seat${passenger.seatsBooked == 1 ? '' : 's'}) • $from → $to',
+          time: 'Now',
+          isMe: false,
+        ),
+      ],
+    );
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CarpoolChatDetailPage(
+          message: chatMessage,
+          bookingId: passenger.id,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusBanner(String statusLower, {bool isOtpVerified = false}) {
+    final bool isCancelled =
+        statusLower == 'cancelled' ||
         statusLower == 'rejected' ||
         statusLower == 'declined';
+    final bool isConfirmed =
+        !isCancelled &&
+        (isOtpVerified ||
+            statusLower == 'confirmed' ||
+            statusLower == 'booking confirmed' ||
+            statusLower.contains('confirm'));
+    final bool isAccepted =
+        !isCancelled && !isConfirmed && statusLower == 'accepted';
 
     final Color bgColor = isConfirmed
         ? const Color(0xFFDCFCE7)
-        : (isCancelled ? const Color(0xFFFEF2F2) : const Color(0xFFEDE9FE));
+        : (isAccepted
+              ? const Color(0xFFEFF6FF)
+              : (isCancelled
+                    ? const Color(0xFFFEF2F2)
+                    : const Color(0xFFEDE9FE)));
     final Color borderColor = isConfirmed
         ? const Color(0xFF86EFAC)
-        : (isCancelled ? const Color(0xFFFCA5A5) : const Color(0xFFDDD6FE));
+        : (isAccepted
+              ? const Color(0xFFBFDBFE)
+              : (isCancelled
+                    ? const Color(0xFFFCA5A5)
+                    : const Color(0xFFDDD6FE)));
     final Color textColor = isConfirmed
         ? const Color(0xFF15803D)
-        : (isCancelled ? const Color(0xFFDC2626) : const Color(0xFF5D24F7));
+        : (isAccepted
+              ? const Color(0xFF1D4ED8)
+              : (isCancelled
+                    ? const Color(0xFFDC2626)
+                    : const Color(0xFF5D24F7)));
     final IconData icon = isConfirmed
         ? Icons.check_circle_rounded
-        : (isCancelled ? Icons.cancel_rounded : Icons.info_rounded);
+        : (isAccepted
+              ? Icons.verified_outlined
+              : (isCancelled ? Icons.cancel_rounded : Icons.info_rounded));
     final String label = isConfirmed
         ? 'Booking Confirmed'
-        : (isCancelled
-            ? 'Booking Cancelled'
-            : 'Booking ${statusLower.isNotEmpty ? (statusLower[0].toUpperCase() + statusLower.substring(1)) : "Status"}');
+        : (isAccepted
+              ? 'Booking Accepted'
+              : (isCancelled
+                    ? 'Booking Cancelled'
+                    : 'Booking ${statusLower.isNotEmpty ? (statusLower[0].toUpperCase() + statusLower.substring(1)) : "Status"}'));
 
     return Container(
       width: double.infinity,
@@ -1506,12 +1750,12 @@ class _MyPublishRideDetailsView extends StatelessWidget {
                     : 'Vehicle maintenance issue, unable to accommodate passenger';
                 Navigator.of(dialogContext).pop();
                 context.read<MyPublishRideDetailsBloc>().add(
-                      MyPublishRideDetailsRejectBookingRequested(
-                        rideId: rideId,
-                        bookingId: passenger.id,
-                        reason: reason,
-                      ),
-                    );
+                  MyPublishRideDetailsRejectBookingRequested(
+                    rideId: rideId,
+                    bookingId: passenger.id,
+                    reason: reason,
+                  ),
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFEF4444),
@@ -1536,17 +1780,69 @@ class _MyPublishRideDetailsView extends StatelessWidget {
     BuildContext context,
     MyPublishRideDetailsEntity ride,
   ) {
+    return const _StartRideActionButton();
+  }
+}
+
+class _StartRideActionButton extends StatefulWidget {
+  const _StartRideActionButton();
+
+  @override
+  State<_StartRideActionButton> createState() => _StartRideActionButtonState();
+}
+
+class _StartRideActionButtonState extends State<_StartRideActionButton> {
+  bool _rideStarted = false;
+
+  void _showSuccessSnack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(
+                Icons.check_circle_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: const Color(0xFF10B981),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
       height: 52,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF5025D1), Color(0xFF6366F1)],
+        gradient: LinearGradient(
+          colors: _rideStarted
+              ? const [Color(0xFF059669), Color(0xFF10B981)]
+              : const [Color(0xFF5025D1), Color(0xFF6366F1)],
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF5025D1).withOpacity(0.35),
+            color: (_rideStarted
+                    ? const Color(0xFF10B981)
+                    : const Color(0xFF5025D1))
+                .withOpacity(0.35),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -1554,27 +1850,18 @@ class _MyPublishRideDetailsView extends StatelessWidget {
       ),
       child: ElevatedButton(
         onPressed: () {
-          // Convert to CarpoolRideEntity to invoke StartRidePage
-          final carpoolRide = CarpoolRideEntity(
-            id: ride.id,
-            driverName: ride.publisherName,
-            driverRating: 4.9,
-            driverTrips: 120,
-            vehicle: '${ride.vehicleModel} • ${ride.vehicleNumber}',
-            vehicleModel: ride.vehicleModel,
-            vehicleNumber: ride.vehicleNumber,
-            from: ride.originAddress,
-            to: ride.destinationAddress,
-            departure: ride.departureTime,
-            seats: ride.availableSeats,
-            pricePerSeat: ride.pricePerSeat,
-            distanceKm: (ride.totalDistance?.toInt() ?? 25),
-            status: CarpoolRideStatus.upcoming,
-            rideType: CarpoolRideType.normal,
-            originCity: ride.originCity,
-            destinationCity: ride.destinationCity,
-          );
-          StartRidePage.show(context, ride: carpoolRide);
+          if (!_rideStarted) {
+            setState(() => _rideStarted = true);
+            _showSuccessSnack('Ride started successfully!');
+          } else {
+            _showSuccessSnack('Ride successfully done!');
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(
+                builder: (_) => const CarpoolShellPage(initialIndex: 0),
+              ),
+              (route) => route.isFirst,
+            );
+          }
         },
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.transparent,
@@ -1583,14 +1870,20 @@ class _MyPublishRideDetailsView extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
           ),
         ),
-        child: const Row(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.navigation_rounded, color: Colors.white, size: 20),
-            SizedBox(width: 8),
+            Icon(
+              _rideStarted
+                  ? Icons.check_circle_rounded
+                  : Icons.navigation_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
             Text(
-              'Start Navigation / Ride',
-              style: TextStyle(
+              _rideStarted ? 'Completed Ride' : 'Start Ride',
+              style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w800,
                 fontSize: 15,
@@ -1599,6 +1892,316 @@ class _MyPublishRideDetailsView extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PassengerOtpVerificationCard extends StatefulWidget {
+  final bool isProcessing;
+  final ValueChanged<String> onSubmit;
+
+  const _PassengerOtpVerificationCard({
+    super.key,
+    required this.isProcessing,
+    required this.onSubmit,
+  });
+
+  @override
+  State<_PassengerOtpVerificationCard> createState() =>
+      _PassengerOtpVerificationCardState();
+}
+
+class _PassengerOtpVerificationCardState
+    extends State<_PassengerOtpVerificationCard> {
+  final List<TextEditingController> _controllers = List.generate(
+    4,
+    (_) => TextEditingController(),
+  );
+  final List<FocusNode> _focusNodes = List.generate(4, (_) => FocusNode());
+  bool _showIncompleteError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final node in _focusNodes) {
+      node.addListener(() {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    for (final f in _focusNodes) {
+      f.dispose();
+    }
+    super.dispose();
+  }
+
+  String get _currentOtp => _controllers.map((c) => c.text.trim()).join();
+
+  void _handleChanged(int index, String value) {
+    if (_showIncompleteError) {
+      setState(() => _showIncompleteError = false);
+    }
+
+    // Handle paste of 4 digits into a single box
+    if (value.length > 1) {
+      final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+      for (int i = 0; i < 4; i++) {
+        _controllers[i].text = i < digits.length ? digits[i] : '';
+      }
+      final nextIndex = digits.length.clamp(0, 3);
+      _focusNodes[nextIndex].requestFocus();
+      if (digits.length >= 4) {
+        FocusScope.of(context).unfocus();
+      }
+      setState(() {});
+      return;
+    }
+
+    if (value.isNotEmpty && index < 3) {
+      _focusNodes[index + 1].requestFocus();
+    } else if (value.isEmpty && index > 0) {
+      _focusNodes[index - 1].requestFocus();
+    }
+    setState(() {});
+  }
+
+  void _submit() {
+    final otp = _currentOtp;
+    if (otp.length != 4 || int.tryParse(otp) == null) {
+      setState(() => _showIncompleteError = true);
+      final firstEmpty = _controllers.indexWhere((c) => c.text.trim().isEmpty);
+      if (firstEmpty != -1) {
+        _focusNodes[firstEmpty].requestFocus();
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Please enter a valid 4-digit pickup OTP',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            backgroundColor: const Color(0xFFEF4444),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    widget.onSubmit(otp);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final otpComplete = _currentOtp.length == 4;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFF6F4FF), Color(0xFFEDE8FF)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFD9CEFF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF5D24F7).withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const Icon(
+                  Icons.verified_user_rounded,
+                  size: 17,
+                  color: Color(0xFF5D24F7),
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pickup OTP Verification',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1E1B4B),
+                      ),
+                    ),
+                    Text(
+                      'Enter 4-digit OTP shared by passenger',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF6B658C),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    for (int index = 0; index < 4; index++) ...[
+                      if (index > 0) const SizedBox(width: 6),
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: TextField(
+                            controller: _controllers[index],
+                            focusNode: _focusNodes[index],
+                            enabled: !widget.isProcessing,
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            maxLength: 1,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF140D43),
+                            ),
+                            decoration: InputDecoration(
+                              counterText: '',
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: EdgeInsets.zero,
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color:
+                                      _showIncompleteError &&
+                                          _controllers[index].text.isEmpty
+                                      ? const Color(0xFFEF4444)
+                                      : _controllers[index].text.isNotEmpty
+                                      ? const Color(0xFF7C3AED)
+                                      : const Color(0xFFD8D0F7),
+                                  width: _controllers[index].text.isNotEmpty
+                                      ? 1.5
+                                      : 1.1,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFF5D24F7),
+                                  width: 2,
+                                ),
+                              ),
+                            ),
+                            onChanged: (val) => _handleChanged(index, val),
+                            onSubmitted: (_) {
+                              if (index == 3) _submit();
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  onTap: widget.isProcessing ? null : _submit,
+                  borderRadius: BorderRadius.circular(12),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    height: 48,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: otpComplete
+                            ? const [Color(0xFF5D24F7), Color(0xFF7C3AED)]
+                            : const [Color(0xFF8B5CF6), Color(0xFFA78BFA)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(
+                            0xFF5D24F7,
+                          ).withOpacity(otpComplete ? 0.30 : 0.14),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: widget.isProcessing
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline_rounded,
+                                size: 16,
+                                color: Colors.white,
+                              ),
+                              SizedBox(width: 5),
+                              Text(
+                                'Submit',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_showIncompleteError) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Please enter all 4 digits of the pickup OTP.',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFFDC2626),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

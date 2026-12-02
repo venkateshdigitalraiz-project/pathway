@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum RiderBookingStatus { confirmed, completed, cancelled }
+enum RiderBookingStatus { pending, accepted, confirmed, completed, cancelled }
 
 /// Entity representing a booking made by a rider/passenger.
 class RiderBookingEntity extends Equatable {
@@ -22,6 +22,8 @@ class RiderBookingEntity extends Equatable {
     this.vehicleNumber,
     this.vehicleModel,
     this.otpCode,
+    this.pickupOtp,
+    this.bookingCode,
     this.passengerNotes,
   });
 
@@ -42,7 +44,34 @@ class RiderBookingEntity extends Equatable {
   final String? vehicleNumber;
   final String? vehicleModel;
   final String? otpCode;
+  final String? pickupOtp;
+  final String? bookingCode;
   final String? passengerNotes;
+
+  /// Returns `bookingCode` (e.g. "BK-2026-2917") when present, else `#id`
+  String get displayBookingId {
+    if (bookingCode != null && bookingCode!.trim().isNotEmpty) {
+      return bookingCode!.trim();
+    }
+    return '#$id';
+  }
+
+  /// Returns `pickupOtp` (e.g. "7202") or `otpCode` when present
+  String? get displayOtp {
+    if (pickupOtp != null && pickupOtp!.trim().isNotEmpty) {
+      return pickupOtp!.trim();
+    }
+    if (otpCode != null && otpCode!.trim().isNotEmpty) {
+      return otpCode!.trim();
+    }
+    return null;
+  }
+
+  /// True while booking is active/upcoming (pending, accepted, or confirmed)
+  bool get isActive =>
+      status == RiderBookingStatus.pending ||
+      status == RiderBookingStatus.accepted ||
+      status == RiderBookingStatus.confirmed;
 
   /// Alias for totalAmount
   int get totalPrice => totalAmount;
@@ -98,6 +127,8 @@ class RiderBookingEntity extends Equatable {
       vehicleNumber: vehicleNumber ?? this.vehicleNumber,
       vehicleModel: vehicleModel ?? this.vehicleModel,
       otpCode: otpCode,
+      pickupOtp: pickupOtp,
+      bookingCode: bookingCode,
       passengerNotes: passengerNotes ?? this.passengerNotes,
     );
   }
@@ -121,6 +152,8 @@ class RiderBookingEntity extends Equatable {
         vehicleNumber,
         vehicleModel,
         otpCode,
+        pickupOtp,
+        bookingCode,
         passengerNotes,
       ];
 }

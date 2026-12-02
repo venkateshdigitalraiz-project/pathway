@@ -263,28 +263,29 @@ class _WhereIsTheRouteViewState extends State<_WhereIsTheRouteView> {
                       left: 14,
                       child: SafeArea(
                         top: false,
-                        child: InkWell(
-                          onTap: () => Navigator.of(context).maybePop(),
-                          borderRadius: BorderRadius.circular(24),
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.12),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
+                        child: Material(
+                          color: Colors.white,
+                          shape: const CircleBorder(),
+                          elevation: 4,
+                          shadowColor: Colors.black.withOpacity(0.18),
+                          child: InkWell(
+                            onTap: () {
+                              FocusScope.of(context).unfocus();
+                              Navigator.of(
+                                context,
+                                rootNavigator: true,
+                              ).maybePop();
+                            },
+                            customBorder: const CircleBorder(),
+                            child: const SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Center(
+                                child: Icon(
+                                  Icons.arrow_back,
+                                  color: Color(0xFF0066FF),
+                                  size: 24,
                                 ),
-                              ],
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.arrow_back,
-                                color: Color(0xFF0066FF),
-                                size: 24,
                               ),
                             ),
                           ),

@@ -3,12 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../data/datasources/carpool_mock_data_source.dart';
 import '../../data/repositories/carpool_repository_impl.dart';
+import '../../data/repositories/my_publish_ride_details_repository_impl.dart';
 import '../../domain/entities/accepted_booking_entity.dart';
 import '../../domain/entities/my_publish_ride_details_entity.dart';
 import '../../domain/entities/rejected_booking_entity.dart';
 import '../../domain/usecases/accept_booking_usecase.dart';
 import '../../domain/usecases/get_my_publish_ride_details_usecase.dart';
 import '../../domain/usecases/reject_booking_usecase.dart';
+import '../../domain/usecases/verify_pickup_otp_usecase.dart';
 
 abstract class MyPublishRideDetailsEvent extends Equatable {
   const MyPublishRideDetailsEvent();
@@ -65,6 +67,22 @@ class MyPublishRideDetailsRejectBookingRequested
   List<Object?> get props => [rideId, bookingId, reason];
 }
 
+class MyPublishRideDetailsVerifyOtpRequested
+    extends MyPublishRideDetailsEvent {
+  final String rideId;
+  final String bookingId;
+  final String otp;
+
+  const MyPublishRideDetailsVerifyOtpRequested({
+    required this.rideId,
+    required this.bookingId,
+    required this.otp,
+  });
+
+  @override
+  List<Object?> get props => [rideId, bookingId, otp];
+}
+
 abstract class MyPublishRideDetailsState extends Equatable {
   const MyPublishRideDetailsState();
 
@@ -95,11 +113,11 @@ class MyPublishRideDetailsLoaded extends MyPublishRideDetailsState {
 
   @override
   List<Object?> get props => [
-        details,
-        processingBookingId,
-        feedbackMessage,
-        isErrorFeedback,
-      ];
+    details,
+    processingBookingId,
+    feedbackMessage,
+    isErrorFeedback,
+  ];
 
   MyPublishRideDetailsLoaded copyWith({
     MyPublishRideDetailsEntity? details,
@@ -133,16 +151,20 @@ class MyPublishRideDetailsBloc
   final GetMyPublishRideDetailsUseCase getPublishRideDetails;
   final AcceptBookingUseCase? acceptBooking;
   final RejectBookingUseCase? rejectBooking;
+  final VerifyPickupOtpUseCase? verifyPickupOtp;
+  final Set<String> _verifiedOtpBookingIds = <String>{};
 
   MyPublishRideDetailsBloc({
     required this.getPublishRideDetails,
     this.acceptBooking,
     this.rejectBooking,
+    this.verifyPickupOtp,
   }) : super(const MyPublishRideDetailsInitial()) {
     on<MyPublishRideDetailsFetchRequested>(_onFetch);
     on<MyPublishRideDetailsRefreshRequested>(_onRefresh);
     on<MyPublishRideDetailsAcceptBookingRequested>(_onAcceptBooking);
     on<MyPublishRideDetailsRejectBookingRequested>(_onRejectBooking);
+    on<MyPublishRideDetailsVerifyOtpRequested>(_onVerifyOtp);
   }
 
   Future<void> _onFetch(
@@ -154,9 +176,9 @@ class MyPublishRideDetailsBloc
       final details = await getPublishRideDetails(event.rideId);
       emit(MyPublishRideDetailsLoaded(details));
     } catch (e) {
-      emit(MyPublishRideDetailsFailure(
-        e.toString().replaceAll('Exception: ', ''),
-      ));
+      emit(
+        MyPublishRideDetailsFailure(e.toString().replaceAll('Exception: ', '')),
+      );
     }
   }
 
@@ -169,9 +191,11 @@ class MyPublishRideDetailsBloc
       emit(MyPublishRideDetailsLoaded(details));
     } catch (e) {
       if (state is! MyPublishRideDetailsLoaded) {
-        emit(MyPublishRideDetailsFailure(
-          e.toString().replaceAll('Exception: ', ''),
-        ));
+        emit(
+          MyPublishRideDetailsFailure(
+            e.toString().replaceAll('Exception: ', ''),
+          ),
+        );
       }
     }
   }
@@ -185,10 +209,12 @@ class MyPublishRideDetailsBloc
       emit(current.copyWith(processingBookingId: event.bookingId));
     }
     try {
-      final useCase = acceptBooking ??
+      final useCase =
+          acceptBooking ??
           AcceptBookingUseCase(CarpoolRepositoryImpl(CarpoolMockDataSource()));
-      final AcceptedBookingEntity acceptedBooking =
-          await useCase(event.bookingId);
+      final AcceptedBookingEntity acceptedBooking = await useCase(
+        event.bookingId,
+      );
 
       // Optimistically update the booking in the loaded state with the API response
       if (state is MyPublishRideDetailsLoaded) {
@@ -213,32 +239,38 @@ class MyPublishRideDetailsBloc
               : currentLoaded.details.availableSeats,
         );
 
-        emit(MyPublishRideDetailsLoaded(
-          updatedDetails,
-          feedbackMessage: acceptedBooking.message.isNotEmpty
-              ? acceptedBooking.message
-              : 'Booking accepted successfully',
-          isErrorFeedback: false,
-        ));
+        emit(
+          MyPublishRideDetailsLoaded(
+            updatedDetails,
+            feedbackMessage: acceptedBooking.message.isNotEmpty
+                ? acceptedBooking.message
+                : 'Booking accepted successfully',
+            isErrorFeedback: false,
+          ),
+        );
       }
 
       // Sync fresh details from the backend
       final fresh = await getPublishRideDetails(event.rideId);
-      emit(MyPublishRideDetailsLoaded(
-        fresh,
-        feedbackMessage: acceptedBooking.message.isNotEmpty
-            ? acceptedBooking.message
-            : 'Booking accepted successfully',
-        isErrorFeedback: false,
-      ));
+      emit(
+        MyPublishRideDetailsLoaded(
+          fresh,
+          feedbackMessage: acceptedBooking.message.isNotEmpty
+              ? acceptedBooking.message
+              : 'Booking accepted successfully',
+          isErrorFeedback: false,
+        ),
+      );
     } catch (e) {
       final errorMsg = e.toString().replaceAll('Exception: ', '');
       if (state is MyPublishRideDetailsLoaded) {
-        emit((state as MyPublishRideDetailsLoaded).copyWith(
-          clearProcessing: true,
-          feedbackMessage: errorMsg,
-          isErrorFeedback: true,
-        ));
+        emit(
+          (state as MyPublishRideDetailsLoaded).copyWith(
+            clearProcessing: true,
+            feedbackMessage: errorMsg,
+            isErrorFeedback: true,
+          ),
+        );
       }
     }
   }
@@ -252,10 +284,13 @@ class MyPublishRideDetailsBloc
       emit(current.copyWith(processingBookingId: event.bookingId));
     }
     try {
-      final useCase = rejectBooking ??
+      final useCase =
+          rejectBooking ??
           RejectBookingUseCase(CarpoolRepositoryImpl(CarpoolMockDataSource()));
-      final RejectedBookingEntity rejectedBooking =
-          await useCase(bookingId: event.bookingId, reason: event.reason);
+      final RejectedBookingEntity rejectedBooking = await useCase(
+        bookingId: event.bookingId,
+        reason: event.reason,
+      );
 
       if (state is MyPublishRideDetailsLoaded) {
         final currentLoaded = state as MyPublishRideDetailsLoaded;
@@ -273,31 +308,117 @@ class MyPublishRideDetailsBloc
               : currentLoaded.details.availableSeats,
         );
 
-        emit(MyPublishRideDetailsLoaded(
-          updatedDetails,
+        emit(
+          MyPublishRideDetailsLoaded(
+            updatedDetails,
+            feedbackMessage: rejectedBooking.message.isNotEmpty
+                ? rejectedBooking.message
+                : 'Booking request declined',
+            isErrorFeedback: false,
+          ),
+        );
+      }
+
+      final fresh = await getPublishRideDetails(event.rideId);
+      emit(
+        MyPublishRideDetailsLoaded(
+          fresh,
           feedbackMessage: rejectedBooking.message.isNotEmpty
               ? rejectedBooking.message
               : 'Booking request declined',
           isErrorFeedback: false,
-        ));
-      }
-
-      final fresh = await getPublishRideDetails(event.rideId);
-      emit(MyPublishRideDetailsLoaded(
-        fresh,
-        feedbackMessage: rejectedBooking.message.isNotEmpty
-            ? rejectedBooking.message
-            : 'Booking request declined',
-        isErrorFeedback: false,
-      ));
+        ),
+      );
     } catch (e) {
       final errorMsg = e.toString().replaceAll('Exception: ', '');
       if (state is MyPublishRideDetailsLoaded) {
-        emit((state as MyPublishRideDetailsLoaded).copyWith(
-          clearProcessing: true,
-          feedbackMessage: errorMsg,
-          isErrorFeedback: true,
-        ));
+        emit(
+          (state as MyPublishRideDetailsLoaded).copyWith(
+            clearProcessing: true,
+            feedbackMessage: errorMsg,
+            isErrorFeedback: true,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _onVerifyOtp(
+    MyPublishRideDetailsVerifyOtpRequested event,
+    Emitter<MyPublishRideDetailsState> emit,
+  ) async {
+    final current = state;
+    if (current is MyPublishRideDetailsLoaded) {
+      emit(current.copyWith(processingBookingId: event.bookingId));
+    }
+    try {
+      final useCase = verifyPickupOtp ??
+          VerifyPickupOtpUseCase(MyPublishRideDetailsRepositoryImpl());
+      final isVerified = await useCase(
+        bookingId: event.bookingId,
+        otp: event.otp,
+      );
+
+      if (!isVerified) {
+        throw Exception('Invalid pickup OTP. Please check and try again.');
+      }
+
+      _verifiedOtpBookingIds.add(event.bookingId);
+
+      if (state is MyPublishRideDetailsLoaded) {
+        final currentLoaded = state as MyPublishRideDetailsLoaded;
+        final updatedBookings = currentLoaded.details.bookings.map((b) {
+          if (b.id == event.bookingId || _verifiedOtpBookingIds.contains(b.id)) {
+            return b.copyWith(
+              bookingStatus: 'confirmed',
+              otpVerified: true,
+              boardedAt: b.boardedAt ?? DateTime.now(),
+            );
+          }
+          return b;
+        }).toList();
+
+        emit(
+          MyPublishRideDetailsLoaded(
+            currentLoaded.details.copyWith(bookings: updatedBookings),
+            feedbackMessage: 'Pickup OTP verified! Booking confirmed.',
+            isErrorFeedback: false,
+          ),
+        );
+      }
+
+      try {
+        final fresh = await getPublishRideDetails(event.rideId);
+        final syncedBookings = fresh.bookings.map((b) {
+          if (_verifiedOtpBookingIds.contains(b.id) && !b.otpVerified) {
+            return b.copyWith(
+              bookingStatus: 'confirmed',
+              otpVerified: true,
+              boardedAt: b.boardedAt ?? DateTime.now(),
+            );
+          }
+          return b;
+        }).toList();
+        emit(
+          MyPublishRideDetailsLoaded(
+            fresh.copyWith(bookings: syncedBookings),
+            feedbackMessage: 'Pickup OTP verified! Booking confirmed.',
+            isErrorFeedback: false,
+          ),
+        );
+      } catch (_) {
+        // Keep optimistic verified state if background refresh fails
+      }
+    } catch (e) {
+      final errorMsg = e.toString().replaceAll('Exception: ', '');
+      if (state is MyPublishRideDetailsLoaded) {
+        emit(
+          (state as MyPublishRideDetailsLoaded).copyWith(
+            clearProcessing: true,
+            feedbackMessage: errorMsg,
+            isErrorFeedback: true,
+          ),
+        );
       }
     }
   }

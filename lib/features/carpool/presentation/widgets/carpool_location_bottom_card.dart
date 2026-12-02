@@ -157,11 +157,12 @@ class CarpoolLocationBottomCard extends StatelessWidget {
             height: 44,
             child: ElevatedButton(
               onPressed: () {
-                context.read<CarpoolLocationPickerBloc>().add(
-                      const CarpoolLocationPickerConfirmPickup(),
-                    );
                 if (onConfirmPickup != null) {
                   onConfirmPickup!();
+                } else {
+                  context.read<CarpoolLocationPickerBloc>().add(
+                        const CarpoolLocationPickerConfirmPickup(),
+                      );
                 }
               },
               style: ElevatedButton.styleFrom(

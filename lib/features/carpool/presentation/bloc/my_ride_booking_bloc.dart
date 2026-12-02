@@ -63,7 +63,7 @@ class MyRideBookingState extends Equatable {
   });
 
   List<RiderBookingEntity> get activeBookings =>
-      bookings.where((b) => b.status == RiderBookingStatus.confirmed).toList();
+      bookings.where((b) => b.isActive).toList();
 
   List<RiderBookingEntity> get completedBookings =>
       bookings.where((b) => b.status == RiderBookingStatus.completed).toList();

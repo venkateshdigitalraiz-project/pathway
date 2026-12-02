@@ -477,6 +477,27 @@ class CarpoolWalletEntity extends Equatable {
   List<Object?> get props => [balance, transactions];
 }
 
+class CarpoolChatBubbleEntity extends Equatable {
+  const CarpoolChatBubbleEntity({
+    required this.id,
+    required this.text,
+    required this.time,
+    required this.isMe,
+    this.senderName,
+    this.isRead = true,
+  });
+
+  final String id;
+  final String text;
+  final String time;
+  final bool isMe;
+  final String? senderName;
+  final bool isRead;
+
+  @override
+  List<Object?> get props => [id, text, time, isMe, senderName, isRead];
+}
+
 class CarpoolMessageEntity extends Equatable {
   const CarpoolMessageEntity({
     required this.id,
@@ -485,6 +506,16 @@ class CarpoolMessageEntity extends Equatable {
     required this.timeAgo,
     required this.unreadCount,
     required this.category,
+    this.avatarUrl,
+    this.isGroup = false,
+    this.isOnline = true,
+    this.subtitleStatus = 'online',
+    this.chatHistory = const [],
+    this.rideRoute,
+    this.rideDate,
+    this.departureTime,
+    this.participantRole,
+    this.memberCount = 0,
   });
 
   final String id;
@@ -493,6 +524,56 @@ class CarpoolMessageEntity extends Equatable {
   final String timeAgo;
   final int unreadCount;
   final CarpoolMessageCategory category;
+  final String? avatarUrl;
+  final bool isGroup;
+  final bool isOnline;
+  final String subtitleStatus;
+  final List<CarpoolChatBubbleEntity> chatHistory;
+  final String? rideRoute;
+  final String? rideDate;
+  final String? departureTime;
+  final String? participantRole;
+  final int memberCount;
+
+  bool get hasRideInfo => rideRoute != null && rideRoute!.trim().isNotEmpty;
+
+  CarpoolMessageEntity copyWith({
+    String? id,
+    String? senderName,
+    String? preview,
+    String? timeAgo,
+    int? unreadCount,
+    CarpoolMessageCategory? category,
+    String? avatarUrl,
+    bool? isGroup,
+    bool? isOnline,
+    String? subtitleStatus,
+    List<CarpoolChatBubbleEntity>? chatHistory,
+    String? rideRoute,
+    String? rideDate,
+    String? departureTime,
+    String? participantRole,
+    int? memberCount,
+  }) {
+    return CarpoolMessageEntity(
+      id: id ?? this.id,
+      senderName: senderName ?? this.senderName,
+      preview: preview ?? this.preview,
+      timeAgo: timeAgo ?? this.timeAgo,
+      unreadCount: unreadCount ?? this.unreadCount,
+      category: category ?? this.category,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      isGroup: isGroup ?? this.isGroup,
+      isOnline: isOnline ?? this.isOnline,
+      subtitleStatus: subtitleStatus ?? this.subtitleStatus,
+      chatHistory: chatHistory ?? this.chatHistory,
+      rideRoute: rideRoute ?? this.rideRoute,
+      rideDate: rideDate ?? this.rideDate,
+      departureTime: departureTime ?? this.departureTime,
+      participantRole: participantRole ?? this.participantRole,
+      memberCount: memberCount ?? this.memberCount,
+    );
+  }
 
   @override
   List<Object?> get props => [
@@ -502,5 +583,15 @@ class CarpoolMessageEntity extends Equatable {
     timeAgo,
     unreadCount,
     category,
+    avatarUrl,
+    isGroup,
+    isOnline,
+    subtitleStatus,
+    chatHistory,
+    rideRoute,
+    rideDate,
+    departureTime,
+    participantRole,
+    memberCount,
   ];
 }

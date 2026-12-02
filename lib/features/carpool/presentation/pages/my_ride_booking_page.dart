@@ -8,9 +8,11 @@ import '../../domain/entities/rider_booking_entity.dart';
 import '../../domain/usecases/cancel_my_ride_booking_usecase.dart';
 import '../../domain/usecases/get_my_ride_bookings_usecase.dart';
 import '../../data/datasources/carpool_settings_local_data_source.dart';
+import '../../domain/entities/carpool_entities.dart';
 import '../../domain/entities/carpool_settings_entity.dart';
 import '../bloc/carpool_settings_bloc.dart';
 import '../bloc/my_ride_booking_bloc.dart';
+import '../widgets/carpool_chat_detail_page.dart';
 import 'search_booking_rider_page.dart';
 
 class MyRideBookingPage extends StatelessWidget {
@@ -821,69 +823,143 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
                           );
                         },
                       ),
+                    const SizedBox(width: 4),
+                    Material(
+                      color: const Color(0xFFEDE8FF),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          final chatMessage = CarpoolMessageEntity(
+                            id: 'booking_${booking.id}',
+                            senderName: booking.driverName.isNotEmpty
+                                ? booking.driverName
+                                : 'Driver',
+                            preview:
+                                '${booking.from} → ${booking.to} • ${booking.seatsBooked} seat(s)',
+                            timeAgo: 'Now',
+                            unreadCount: 0,
+                            category: CarpoolMessageCategory.rides,
+                            isOnline: true,
+                            subtitleStatus: booking.driverPhone.isNotEmpty
+                                ? '${booking.driverPhone} • online'
+                                : 'online',
+                            rideRoute: '${booking.from} → ${booking.to}',
+                            participantRole: 'Driver',
+                          );
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => CarpoolChatDetailPage(
+                                message: chatMessage,
+                                bookingId: booking.id,
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Padding(
+                          padding: EdgeInsets.all(9),
+                          child: Icon(
+                            Icons.chat_bubble_rounded,
+                            color: Color(0xFF5D24F7),
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
 
               const SizedBox(height: 16),
 
-              // Specs Grid
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildDetailTile(
-                    'Booking ID',
-                    '#${booking.id}',
-                    Icons.tag_rounded,
-                  ),
-                  _buildDetailTile(
-                    'Seats Booked',
-                    '${booking.seatsBooked} Seat(s)',
-                    Icons.airline_seat_recline_normal_rounded,
-                  ),
-                  _buildDetailTile(
-                    'Total Fare',
-                    CarpoolFormatters.rupee(booking.totalAmount),
-                    Icons.payments_rounded,
-                    valueColor: const Color(0xFF5D24F7),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 12),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildDetailTile(
-                      'Vehicle Model',
-                      booking.displayVehicleModel.isNotEmpty
-                          ? booking.displayVehicleModel
-                          : 'Car',
-                      Icons.directions_car_rounded,
+              // Specs Grid (2 cards per row, preserving field order)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _buildDetailTile(
+                        'Booking ID',
+                        booking.displayBookingId,
+                        Icons.tag_rounded,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _buildDetailTile(
-                      'Vehicle Number',
-                      booking.displayVehicleNumber.isNotEmpty
-                          ? booking.displayVehicleNumber
-                          : 'Not Provided',
-                      Icons.pin_rounded,
-                      valueColor: const Color(0xFF5D24F7),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildDetailTile(
+                        'Seats Booked',
+                        '${booking.seatsBooked} Seat(s)',
+                        Icons.airline_seat_recline_normal_rounded,
+                      ),
                     ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _buildDetailTile(
+                        'Departure Date & Time',
+                        CarpoolFormatters.shortDateTime(booking.departure),
+                        Icons.access_time_rounded,
+                      ),
+                    ),
+
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildDetailTile(
+                        'Total Fare',
+                        CarpoolFormatters.rupee(booking.totalAmount),
+                        Icons.payments_rounded,
+                        valueColor: const Color(0xFF5D24F7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              if (booking.displayVehicleModel.isNotEmpty ||
+                  booking.displayVehicleNumber.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (booking.displayVehicleModel.isNotEmpty)
+                        Expanded(
+                          child: _buildDetailTile(
+                            'Vehicle Model',
+                            booking.displayVehicleModel,
+                            Icons.directions_car_rounded,
+                          ),
+                        ),
+                      if (booking.displayVehicleModel.isNotEmpty &&
+                          booking.displayVehicleNumber.isNotEmpty)
+                        const SizedBox(width: 10),
+                      if (booking.displayVehicleNumber.isNotEmpty)
+                        Expanded(
+                          child: _buildDetailTile(
+                            'Vehicle Number',
+                            booking.displayVehicleNumber,
+                            Icons.pin_rounded,
+                            valueColor: const Color(0xFF5D24F7),
+                          ),
+                        ),
+                      if (booking.displayVehicleModel.isEmpty ||
+                          booking.displayVehicleNumber.isEmpty) ...[
+                        const SizedBox(width: 10),
+                        const Expanded(child: SizedBox.shrink()),
+                      ],
+                    ],
                   ),
-                ],
-              ),
-
-              const SizedBox(height: 12),
-
-              _buildDetailTile(
-                'Departure Date & Time',
-                CarpoolFormatters.shortDateTime(booking.departure),
-                Icons.access_time_rounded,
-              ),
+                ),
+              ],
 
               if (booking.passengerNotes != null &&
                   booking.passengerNotes!.trim().isNotEmpty) ...[
@@ -920,9 +996,9 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
                 ),
               ],
 
-              if (booking.otpCode != null &&
-                  booking.otpCode!.trim().isNotEmpty &&
-                  booking.status == RiderBookingStatus.confirmed) ...[
+              if (booking.displayOtp != null &&
+                  (booking.status == RiderBookingStatus.accepted ||
+                      booking.status == RiderBookingStatus.confirmed)) ...[
                 const SizedBox(height: 14),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -957,7 +1033,7 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
                         ],
                       ),
                       Text(
-                        booking.otpCode!,
+                        booking.displayOtp!,
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
@@ -983,7 +1059,7 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
               ),
 
               const SizedBox(height: 20),
-              if (booking.status == RiderBookingStatus.confirmed) ...[
+              if (booking.isActive) ...[
                 Row(
                   children: [
                     Expanded(
@@ -1078,30 +1154,35 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
         border: Border.all(color: const Color(0xFFEDE8FF)),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 16, color: const Color(0xFF6B658C)),
-          const SizedBox(width: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 10,
-                  color: Color(0xFF8B85A8),
-                  fontWeight: FontWeight.w500,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF8B85A8),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: valueColor ?? const Color(0xFF140D43),
+                Text(
+                  value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: valueColor ?? const Color(0xFF140D43),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -1115,6 +1196,18 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
     IconData icon;
 
     switch (status) {
+      case RiderBookingStatus.pending:
+        bg = const Color(0xFFFEF3C7);
+        fg = const Color(0xFFD97706);
+        label = 'Pending';
+        icon = Icons.hourglass_top_rounded;
+        break;
+      case RiderBookingStatus.accepted:
+        bg = const Color(0xFFEFF6FF);
+        fg = const Color(0xFF1D4ED8);
+        label = 'Accepted';
+        icon = Icons.verified_outlined;
+        break;
       case RiderBookingStatus.confirmed:
         bg = const Color(0xFFECFDF5);
         fg = const Color(0xFF059669);
@@ -1669,7 +1762,7 @@ class _MyRideBookingItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isConfirmed = booking.status == RiderBookingStatus.confirmed;
+    final isConfirmed = booking.isActive;
     final displayModel = booking.displayVehicleModel;
     final displayNumber = booking.displayVehicleNumber;
     final hasVehicle = displayModel.isNotEmpty || displayNumber.isNotEmpty;
@@ -2167,6 +2260,18 @@ class _MyRideBookingItemCard extends StatelessWidget {
     IconData icon;
 
     switch (status) {
+      case RiderBookingStatus.pending:
+        bg = const Color(0xFFFEF3C7);
+        fg = const Color(0xFFD97706);
+        label = 'Pending';
+        icon = Icons.hourglass_top_rounded;
+        break;
+      case RiderBookingStatus.accepted:
+        bg = const Color(0xFFEFF6FF);
+        fg = const Color(0xFF1D4ED8);
+        label = 'Accepted';
+        icon = Icons.verified_outlined;
+        break;
       case RiderBookingStatus.confirmed:
         bg = const Color(0xFFECFDF5);
         fg = const Color(0xFF059669);
@@ -2254,7 +2359,8 @@ class CarpoolCancellationGuaranteeCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding:
+          padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: const Color(0xFFF3F0FE),
         borderRadius: BorderRadius.circular(16),
