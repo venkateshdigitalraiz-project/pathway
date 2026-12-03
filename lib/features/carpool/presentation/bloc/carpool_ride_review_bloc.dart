@@ -50,6 +50,15 @@ class CarpoolRideReviewTagToggled extends CarpoolRideReviewEvent {
   List<Object?> get props => [tag];
 }
 
+class CarpoolRideReviewTagsSet extends CarpoolRideReviewEvent {
+  final List<String> tags;
+
+  const CarpoolRideReviewTagsSet(this.tags);
+
+  @override
+  List<Object?> get props => [tags];
+}
+
 class CarpoolRideReviewSubmitted extends CarpoolRideReviewEvent {
   const CarpoolRideReviewSubmitted();
 }
@@ -62,6 +71,8 @@ class CarpoolRideReviewState extends Equatable {
   final int rating;
   final String comment;
   final List<String> selectedTags;
+  final String? submittingBookingId;
+  final List<String> reviewedBookingIds;
   final String? errorMessage;
 
   const CarpoolRideReviewState({
@@ -70,6 +81,8 @@ class CarpoolRideReviewState extends Equatable {
     this.rating = 4,
     this.comment = '',
     this.selectedTags = const [],
+    this.submittingBookingId,
+    this.reviewedBookingIds = const [],
     this.errorMessage,
   });
 
@@ -79,6 +92,9 @@ class CarpoolRideReviewState extends Equatable {
     int? rating,
     String? comment,
     List<String>? selectedTags,
+    String? submittingBookingId,
+    bool clearSubmitting = false,
+    List<String>? reviewedBookingIds,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -88,6 +104,10 @@ class CarpoolRideReviewState extends Equatable {
       rating: rating ?? this.rating,
       comment: comment ?? this.comment,
       selectedTags: selectedTags ?? this.selectedTags,
+      submittingBookingId: clearSubmitting
+          ? null
+          : (submittingBookingId ?? this.submittingBookingId),
+      reviewedBookingIds: reviewedBookingIds ?? this.reviewedBookingIds,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -99,6 +119,8 @@ class CarpoolRideReviewState extends Equatable {
         rating,
         comment,
         selectedTags,
+        submittingBookingId,
+        reviewedBookingIds,
         errorMessage,
       ];
 }
@@ -127,6 +149,9 @@ class CarpoolRideReviewBloc
       (e, emit) => emit(state.copyWith(comment: e.comment)),
     );
     on<CarpoolRideReviewTagToggled>(_onTagToggled);
+    on<CarpoolRideReviewTagsSet>(
+      (e, emit) => emit(state.copyWith(selectedTags: List<String>.from(e.tags))),
+    );
     on<CarpoolRideReviewSubmitted>(_onSubmitted);
   }
 
@@ -148,23 +173,45 @@ class CarpoolRideReviewBloc
     Emitter<CarpoolRideReviewState> emit,
   ) async {
     if (state.status == CarpoolStatus.loading) return;
-    emit(state.copyWith(status: CarpoolStatus.loading, clearError: true));
+    final targetBookingId = state.rideInfo.bookingId;
+    emit(
+      state.copyWith(
+        status: CarpoolStatus.loading,
+        submittingBookingId: targetBookingId,
+        clearError: true,
+      ),
+    );
     try {
       await submitReview(
         CarpoolRideReviewSubmissionEntity(
           rideId: state.rideInfo.rideId,
-          bookingId: state.rideInfo.bookingId,
+          bookingId: targetBookingId,
           rating: state.rating,
           comment: state.comment.trim(),
           tags: state.selectedTags,
         ),
       );
-      emit(state.copyWith(status: CarpoolStatus.success));
+      final updatedReviewed = List<String>.from(state.reviewedBookingIds);
+      if (targetBookingId.isNotEmpty &&
+          !updatedReviewed.contains(targetBookingId)) {
+        updatedReviewed.add(targetBookingId);
+      }
+      emit(
+        state.copyWith(
+          status: CarpoolStatus.success,
+          clearSubmitting: true,
+          reviewedBookingIds: updatedReviewed,
+        ),
+      );
     } catch (e) {
       emit(
         state.copyWith(
           status: CarpoolStatus.failure,
-          errorMessage: e.toString().replaceFirst('ArgumentError: ', ''),
+          clearSubmitting: true,
+          errorMessage: e
+              .toString()
+              .replaceFirst('Exception: ', '')
+              .replaceFirst('ArgumentError: ', ''),
         ),
       );
     }

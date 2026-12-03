@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/utils/carpool_distance_calculator.dart';
 import '../../data/datasources/carpool_routes_remote_data_source.dart';
 import '../../domain/entities/carpool_place_entity.dart';
 import '../../domain/usecases/get_place_from_coords_usecase.dart';
@@ -87,7 +86,10 @@ class CarpoolLocationPickerCameraMoved extends CarpoolLocationPickerEvent {
   final double lat;
   final double lng;
 
-  const CarpoolLocationPickerCameraMoved({required this.lat, required this.lng});
+  const CarpoolLocationPickerCameraMoved({
+    required this.lat,
+    required this.lng,
+  });
 
   @override
   List<Object?> get props => [lat, lng];
@@ -102,7 +104,8 @@ class CarpoolLocationPickerToggleMap extends CarpoolLocationPickerEvent {
   List<Object?> get props => [isFullscreen];
 }
 
-class CarpoolLocationPickerSelectCurrentLocation extends CarpoolLocationPickerEvent {
+class CarpoolLocationPickerSelectCurrentLocation
+    extends CarpoolLocationPickerEvent {
   final double lat;
   final double lng;
 
@@ -210,23 +213,23 @@ class CarpoolLocationPickerState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        step,
-        pickupQuery,
-        dropoffQuery,
-        places,
-        pickupPlace,
-        dropoffPlace,
-        mapCenterLat,
-        mapCenterLng,
-        zoomLevel,
-        isMapFullscreen,
-        errorMessage,
-        cameraUpdateToken,
-        routeDistanceKm,
-        routeDurationText,
-        routeWaypoints,
-      ];
+    status,
+    step,
+    pickupQuery,
+    dropoffQuery,
+    places,
+    pickupPlace,
+    dropoffPlace,
+    mapCenterLat,
+    mapCenterLng,
+    zoomLevel,
+    isMapFullscreen,
+    errorMessage,
+    cameraUpdateToken,
+    routeDistanceKm,
+    routeDurationText,
+    routeWaypoints,
+  ];
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -243,9 +246,9 @@ class CarpoolLocationPickerBloc
     required this.searchPlacesUseCase,
     required this.getPlaceFromCoordsUseCase,
     CarpoolRoutesRemoteDataSource? routesDataSource,
-  })  : routesDataSource =
-            routesDataSource ?? CarpoolRoutesRemoteDataSourceImpl(),
-        super(const CarpoolLocationPickerState()) {
+  }) : routesDataSource =
+           routesDataSource ?? CarpoolRoutesRemoteDataSourceImpl(),
+       super(const CarpoolLocationPickerState()) {
     on<CarpoolLocationPickerStarted>(_onStarted);
     on<CarpoolLocationPickerStepChanged>(_onStepChanged);
     on<CarpoolLocationPickerQueryChanged>(_onQueryChanged);
@@ -265,7 +268,8 @@ class CarpoolLocationPickerBloc
     emit(state.copyWith(status: CarpoolLocationPickerStatus.loading));
     try {
       final initialPlaces = await searchPlacesUseCase('');
-      final defaultPlace = event.initialPickup ??
+      final defaultPlace =
+          event.initialPickup ??
           (initialPlaces.isNotEmpty
               ? initialPlaces.first
               : const CarpoolPlaceEntity(
@@ -279,8 +283,10 @@ class CarpoolLocationPickerBloc
 
       if (event.initialStep == CarpoolLocationStep.dropoff) {
         final dropoffTarget = event.initialDropoff;
-        final double centerLat = dropoffTarget?.lat ?? (defaultPlace.lat + 0.04);
-        final double centerLng = dropoffTarget?.lng ?? (defaultPlace.lng + 0.04);
+        final double centerLat =
+            dropoffTarget?.lat ?? (defaultPlace.lat + 0.04);
+        final double centerLng =
+            dropoffTarget?.lng ?? (defaultPlace.lng + 0.04);
 
         emit(
           state.copyWith(
@@ -408,30 +414,15 @@ class CarpoolLocationPickerBloc
     CarpoolLocationPickerCameraMoved event,
     Emitter<CarpoolLocationPickerState> emit,
   ) async {
-    emit(
-      state.copyWith(
-        mapCenterLat: event.lat,
-        mapCenterLng: event.lng,
-      ),
-    );
+    emit(state.copyWith(mapCenterLat: event.lat, mapCenterLng: event.lng));
 
     try {
       final place = await getPlaceFromCoordsUseCase(event.lat, event.lng);
       if (place != null) {
         if (state.step == CarpoolLocationStep.pickup) {
-          emit(
-            state.copyWith(
-              pickupPlace: place,
-              pickupQuery: place.name,
-            ),
-          );
+          emit(state.copyWith(pickupPlace: place, pickupQuery: place.name));
         } else if (state.step == CarpoolLocationStep.dropoff) {
-          emit(
-            state.copyWith(
-              dropoffPlace: place,
-              dropoffQuery: place.name,
-            ),
-          );
+          emit(state.copyWith(dropoffPlace: place, dropoffQuery: place.name));
         }
       }
     } catch (_) {}
@@ -482,7 +473,9 @@ class CarpoolLocationPickerBloc
     if (pickup == null) {
       pickup = CarpoolPlaceEntity(
         id: 'pickup_${state.mapCenterLat}_${state.mapCenterLng}',
-        name: state.pickupQuery.isNotEmpty ? state.pickupQuery : 'Pick-up Point',
+        name: state.pickupQuery.isNotEmpty
+            ? state.pickupQuery
+            : 'Pick-up Point',
         formattedAddress:
             'Coordinates: ${state.mapCenterLat.toStringAsFixed(4)}, ${state.mapCenterLng.toStringAsFixed(4)}',
         type: CarpoolPlaceType.locality,
@@ -521,64 +514,6 @@ class CarpoolLocationPickerBloc
     emit(next);
   }
 
-  Future<void> _fetchDirectionsRoute(
-    CarpoolPlaceEntity origin,
-    CarpoolPlaceEntity destination,
-    Emitter<CarpoolLocationPickerState> emit,
-  ) async {
-    try {
-      final routes = await routesDataSource.getRouteOptions(
-        origin: origin,
-        destination: destination,
-      );
-
-      if (routes.isNotEmpty) {
-        final primaryRoute = routes.first;
-        final waypoints = primaryRoute.waypoints
-            .map((w) => (lat: w.lat, lng: w.lng))
-            .toList();
-
-        emit(
-          state.copyWith(
-            routeDistanceKm: primaryRoute.distanceKm,
-            routeDurationText: primaryRoute.durationText,
-            routeWaypoints: waypoints,
-            step: CarpoolLocationStep.routeReady,
-            cameraUpdateToken: state.cameraUpdateToken + 1,
-          ),
-        );
-        return;
-      }
-    } catch (_) {}
-
-    // Fallback: Haversine distance and corridor waypoints
-    final dist = CarpoolDistanceCalculator.calculateDistanceKm(
-      origin.name,
-      destination.name,
-      fromLat: origin.lat,
-      fromLng: origin.lng,
-      toLat: destination.lat,
-      toLng: destination.lng,
-    );
-    final duration = CarpoolDistanceCalculator.estimateDuration(dist);
-    final waypoints = CarpoolDistanceCalculator.generateDrivingRouteWaypoints(
-      fromLat: origin.lat,
-      fromLng: origin.lng,
-      toLat: destination.lat,
-      toLng: destination.lng,
-    );
-
-    emit(
-      state.copyWith(
-        routeDistanceKm: dist,
-        routeDurationText: duration,
-        routeWaypoints: waypoints,
-        step: CarpoolLocationStep.routeReady,
-        cameraUpdateToken: state.cameraUpdateToken + 1,
-      ),
-    );
-  }
-
   Future<void> _onMapTapped(
     CarpoolLocationPickerMapTapped event,
     Emitter<CarpoolLocationPickerState> emit,
@@ -600,11 +535,11 @@ class CarpoolLocationPickerBloc
           id: 'manual_${event.lat}_${event.lng}',
           name: state.step == CarpoolLocationStep.dropoff
               ? (state.dropoffQuery.isNotEmpty
-                  ? state.dropoffQuery
-                  : 'Exact Drop-off Point')
+                    ? state.dropoffQuery
+                    : 'Exact Drop-off Point')
               : (state.pickupQuery.isNotEmpty
-                  ? state.pickupQuery
-                  : 'Exact Pick-up Point'),
+                    ? state.pickupQuery
+                    : 'Exact Pick-up Point'),
           formattedAddress:
               'Coordinates: ${event.lat.toStringAsFixed(4)}, ${event.lng.toStringAsFixed(4)}',
           type: CarpoolPlaceType.locality,
@@ -639,44 +574,7 @@ class CarpoolLocationPickerBloc
 
     final place = await getPlaceFromCoordsUseCase(event.lat, event.lng);
     if (place != null) {
-      add(
-        CarpoolLocationPickerPlaceSelected(
-          place,
-          step: state.step,
-        ),
-      );
+      add(CarpoolLocationPickerPlaceSelected(place, step: state.step));
     }
-  }
-
-  CarpoolLocationPickerState _calculateRouteData(
-    CarpoolLocationPickerState cur,
-  ) {
-    if (cur.pickupPlace == null || cur.dropoffPlace == null) return cur;
-
-    final p = cur.pickupPlace!;
-    final d = cur.dropoffPlace!;
-
-    final dist = CarpoolDistanceCalculator.calculateDistanceKm(
-      p.name,
-      d.name,
-      fromLat: p.lat,
-      fromLng: p.lng,
-      toLat: d.lat,
-      toLng: d.lng,
-    );
-
-    final duration = CarpoolDistanceCalculator.estimateDuration(dist);
-    final waypoints = CarpoolDistanceCalculator.generateDrivingRouteWaypoints(
-      fromLat: p.lat,
-      fromLng: p.lng,
-      toLat: d.lat,
-      toLng: d.lng,
-    );
-
-    return cur.copyWith(
-      routeDistanceKm: dist,
-      routeDurationText: duration,
-      routeWaypoints: waypoints,
-    );
   }
 }

@@ -108,7 +108,10 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
     });
   }
 
-  void fitBounds(List<({double lat, double lng})> waypoints, {bool force = false}) {
+  void fitBounds(
+    List<({double lat, double lng})> waypoints, {
+    bool force = false,
+  }) {
     if (!force && _userInteractedWithCamera) return;
     if (_viewportSize != null) {
       _fitWaypointsToViewport(waypoints, _viewportSize!);
@@ -193,19 +196,15 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
     final centerWorldY = _worldY(_centerLat, _zoomLevel);
 
     final targetWorldX =
-        (centerWorldX - _panOffset.dx) + (screenOffset.dx - viewport.width / 2.0);
+        (centerWorldX - _panOffset.dx) +
+        (screenOffset.dx - viewport.width / 2.0);
     final targetWorldY =
-        (centerWorldY - _panOffset.dy) + (screenOffset.dy - viewport.height / 2.0);
+        (centerWorldY - _panOffset.dy) +
+        (screenOffset.dy - viewport.height / 2.0);
 
     final lng = _inverseWorldX(targetWorldX, _zoomLevel);
     final lat = _inverseWorldY(targetWorldY, _zoomLevel);
     return (lat: lat, lng: lng);
-  }
-
-  String _getTileUrl(int x, int y, int z) {
-    final server = (x + y).abs() % 4;
-    final lyrs = _mapType == 1 ? 'y' : 'm';
-    return 'https://mt$server.google.com/vt/lyrs=$lyrs&hl=en&x=$x&y=$y&z=$z';
   }
 
   void _zoomIn() {
@@ -259,10 +258,16 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
   ) {
     final allPoints = <({double lat, double lng})>[...waypoints];
     if (widget.pickupPlace != null) {
-      allPoints.add((lat: widget.pickupPlace!.lat, lng: widget.pickupPlace!.lng));
+      allPoints.add((
+        lat: widget.pickupPlace!.lat,
+        lng: widget.pickupPlace!.lng,
+      ));
     }
     if (widget.dropoffPlace != null) {
-      allPoints.add((lat: widget.dropoffPlace!.lat, lng: widget.dropoffPlace!.lng));
+      allPoints.add((
+        lat: widget.dropoffPlace!.lat,
+        lng: widget.dropoffPlace!.lng,
+      ));
     }
     for (final r in widget.routes) {
       for (final w in r.waypoints) {
@@ -270,7 +275,8 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
       }
     }
 
-    if (allPoints.isEmpty || viewport.width <= 0 || viewport.height <= 0) return;
+    if (allPoints.isEmpty || viewport.width <= 0 || viewport.height <= 0)
+      return;
 
     double minLat = allPoints.first.lat;
     double maxLat = allPoints.first.lat;
@@ -373,7 +379,9 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
                 width: 256,
                 height: 256,
                 child: _MultiSourceMapTile(
-                  key: ValueKey('tile_${_mapType}_${wrappedTx}_${ty}_$_zoomLevel'),
+                  key: ValueKey(
+                    'tile_${_mapType}_${wrappedTx}_${ty}_$_zoomLevel',
+                  ),
                   x: wrappedTx,
                   y: ty,
                   z: _zoomLevel,
@@ -385,23 +393,32 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
         }
 
         // Active waypoints (prioritizing the currently selected route when multi-route is active)
-        List<({double lat, double lng})> activeWaypoints = widget.routeWaypoints;
+        List<({double lat, double lng})> activeWaypoints =
+            widget.routeWaypoints;
         if (widget.routes.isNotEmpty) {
-          final selIndex = widget.selectedRouteIndex.clamp(0, widget.routes.length - 1);
+          final selIndex = widget.selectedRouteIndex.clamp(
+            0,
+            widget.routes.length - 1,
+          );
           activeWaypoints = widget.routes[selIndex].waypoints
               .map((w) => (lat: w.lat, lng: w.lng))
               .toList();
         }
 
         // Auto-fit on initial layout to encompass all routes
-        if (!_hasAutoFitted && (activeWaypoints.length >= 2 || widget.routes.isNotEmpty) && w > 0 && h > 0) {
+        if (!_hasAutoFitted &&
+            (activeWaypoints.length >= 2 || widget.routes.isNotEmpty) &&
+            w > 0 &&
+            h > 0) {
           _hasAutoFitted = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
               if (widget.routes.isNotEmpty) {
                 final allPts = <({double lat, double lng})>[];
                 for (final r in widget.routes) {
-                  allPts.addAll(r.waypoints.map((w) => (lat: w.lat, lng: w.lng)));
+                  allPts.addAll(
+                    r.waypoints.map((w) => (lat: w.lat, lng: w.lng)),
+                  );
                 }
                 _fitWaypointsToViewport(allPts, viewport);
               } else {
@@ -454,8 +471,16 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
                 for (int i = 0; i < widget.routes.length; i++) {
                   final r = widget.routes[i];
                   for (int p = 0; p < r.waypoints.length - 1; p++) {
-                    final p1 = _project(r.waypoints[p].lat, r.waypoints[p].lng, viewport);
-                    final p2 = _project(r.waypoints[p + 1].lat, r.waypoints[p + 1].lng, viewport);
+                    final p1 = _project(
+                      r.waypoints[p].lat,
+                      r.waypoints[p].lng,
+                      viewport,
+                    );
+                    final p2 = _project(
+                      r.waypoints[p + 1].lat,
+                      r.waypoints[p + 1].lng,
+                      viewport,
+                    );
                     final dist = _distanceToSegment(tapped, p1, p2);
                     if (dist < 32.0 && dist < minDistance) {
                       minDistance = dist;
@@ -464,7 +489,8 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
                   }
                 }
 
-                if (tappedRouteIndex != null && tappedRouteIndex != widget.selectedRouteIndex) {
+                if (tappedRouteIndex != null &&
+                    tappedRouteIndex != widget.selectedRouteIndex) {
                   widget.onRouteSelected!(tappedRouteIndex);
                   return;
                 }
@@ -638,9 +664,13 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
   static double _distanceToSegment(Offset p, Offset v, Offset w) {
     final l2 = (w.dx - v.dx) * (w.dx - v.dx) + (w.dy - v.dy) * (w.dy - v.dy);
     if (l2 == 0) return (p - v).distance;
-    final t = ((p.dx - v.dx) * (w.dx - v.dx) + (p.dy - v.dy) * (w.dy - v.dy)) / l2;
+    final t =
+        ((p.dx - v.dx) * (w.dx - v.dx) + (p.dy - v.dy) * (w.dy - v.dy)) / l2;
     final clampedT = t.clamp(0.0, 1.0);
-    final projection = Offset(v.dx + clampedT * (w.dx - v.dx), v.dy + clampedT * (w.dy - v.dy));
+    final projection = Offset(
+      v.dx + clampedT * (w.dx - v.dx),
+      v.dy + clampedT * (w.dy - v.dy),
+    );
     return (p - projection).distance;
   }
 
@@ -681,7 +711,10 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
               color: Colors.transparent,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: isSelected ? const Color(0xFF0066FF) : Colors.white,
                   borderRadius: BorderRadius.circular(16),
@@ -709,7 +742,9 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
                           ? Icons.navigation_rounded
                           : Icons.directions_car_rounded,
                       size: 13,
-                      color: isSelected ? Colors.white : const Color(0xFF64748B),
+                      color: isSelected
+                          ? Colors.white
+                          : const Color(0xFF64748B),
                     ),
                     const SizedBox(width: 5),
                     Text(
@@ -717,8 +752,9 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
-                        color:
-                            isSelected ? Colors.white : const Color(0xFF0F172A),
+                        color: isSelected
+                            ? Colors.white
+                            : const Color(0xFF0F172A),
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -730,8 +766,8 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
                         color: isSelected
                             ? Colors.white.withOpacity(0.9)
                             : (r.hasTolls
-                                ? const Color(0xFFD97706)
-                                : const Color(0xFF16A34A)),
+                                  ? const Color(0xFFD97706)
+                                  : const Color(0xFF16A34A)),
                       ),
                     ),
                   ],
@@ -753,15 +789,12 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
 
     final primaryColor = isValid == true
         ? const Color(0xFF16A34A)
-        : (isValid == false ? const Color(0xFFDC2626) : const Color(0xFF5D24F7));
+        : (isValid == false
+              ? const Color(0xFFDC2626)
+              : const Color(0xFF5D24F7));
     final iconData = isValid == true
         ? Icons.check_circle_rounded
         : (isValid == false ? Icons.error_rounded : Icons.location_on_rounded);
-
-    final badgeText = widget.singleMarkerBadgeText ??
-        (isValid == true
-            ? 'Within 10 km (On route)'
-            : (isValid == false ? '> 10 km (Not on route)' : place.name));
 
     return Positioned(
       left: pos.dx - 90,
@@ -823,13 +856,7 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
                 ),
               ],
             ),
-            child: Center(
-              child: Icon(
-                iconData,
-                color: Colors.white,
-                size: 20,
-              ),
-            ),
+            child: Center(child: Icon(iconData, color: Colors.white, size: 20)),
           ),
           // Ground shadow dot
           Container(
@@ -913,7 +940,9 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
     // Boundary safety: if text would bleed off-screen, adjust position safely
     if (placeOnLeft && pos.dx < 110) {
       placeOnLeft = false;
-    } else if (!placeOnLeft && !placeVertical && pos.dx > viewport.width - 110) {
+    } else if (!placeOnLeft &&
+        !placeVertical &&
+        pos.dx > viewport.width - 110) {
       placeOnLeft = true;
     }
 
@@ -952,10 +981,7 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
         decoration: BoxDecoration(
           color: Colors.white,
           shape: BoxShape.circle,
-          border: Border.all(
-            color: const Color(0xFF0066FF),
-            width: 5.5,
-          ),
+          border: Border.all(color: const Color(0xFF0066FF), width: 5.5),
           boxShadow: [
             BoxShadow(
               color: const Color(0xFF0066FF).withOpacity(0.35),
@@ -991,11 +1017,7 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                labelTag,
-                const SizedBox(width: 6),
-                pinWidget,
-              ],
+              children: [labelTag, const SizedBox(width: 6), pinWidget],
             ),
           ),
         );
@@ -1007,11 +1029,7 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                pinWidget,
-                const SizedBox(width: 6),
-                labelTag,
-              ],
+              children: [pinWidget, const SizedBox(width: 6), labelTag],
             ),
           ),
         );
@@ -1022,11 +1040,7 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
     final pinWidget = Stack(
       alignment: Alignment.center,
       children: [
-        const Icon(
-          Icons.location_on,
-          size: 34,
-          color: Color(0xFF0066FF),
-        ),
+        const Icon(Icons.location_on, size: 34, color: Color(0xFF0066FF)),
         Positioned(
           top: 8,
           child: Container(
@@ -1066,11 +1080,7 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              labelTag,
-              const SizedBox(width: 5),
-              pinWidget,
-            ],
+            children: [labelTag, const SizedBox(width: 5), pinWidget],
           ),
         ),
       );
@@ -1082,11 +1092,7 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              pinWidget,
-              const SizedBox(width: 5),
-              labelTag,
-            ],
+            children: [pinWidget, const SizedBox(width: 5), labelTag],
           ),
         ),
       );
@@ -1146,11 +1152,7 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
                 color: widget.centerPinColor.withOpacity(0.18),
               ),
             ),
-            Icon(
-              Icons.location_pin,
-              size: 42,
-              color: widget.centerPinColor,
-            ),
+            Icon(Icons.location_pin, size: 42, color: widget.centerPinColor),
             Positioned(
               top: 10,
               child: Container(
@@ -1205,9 +1207,7 @@ class RealGoogleMapPickerState extends State<RealGoogleMapPicker> {
                 ]
               : null,
         ),
-        child: Center(
-          child: Icon(icon, color: iconColor, size: 20),
-        ),
+        child: Center(child: Icon(icon, color: iconColor, size: 20)),
       ),
     );
   }
@@ -1271,10 +1271,9 @@ class _PickerRoutePainter extends CustomPainter {
 
     // 2. Draw Selected Primary Route in Vibrant BlaBlaCar Royal Blue (#0066FF)
     final pts = (routes.isNotEmpty && selectedRouteIndex < routes.length)
-        ? routes[selectedRouteIndex]
-            .waypoints
-            .map((w) => (lat: w.lat, lng: w.lng))
-            .toList()
+        ? routes[selectedRouteIndex].waypoints
+              .map((w) => (lat: w.lat, lng: w.lng))
+              .toList()
         : activeWaypoints;
 
     if (pts.length >= 2) {
@@ -1412,10 +1411,7 @@ class _MultiSourceMapTileState extends State<_MultiSourceMapTile> {
         if (loadingProgress == null) return child;
         return Stack(
           fit: StackFit.expand,
-          children: [
-            _buildFallbackCanvas(),
-            child,
-          ],
+          children: [_buildFallbackCanvas(), child],
         );
       },
     );
@@ -1425,7 +1421,11 @@ class _MultiSourceMapTileState extends State<_MultiSourceMapTile> {
     return Container(
       color: const Color(0xFFF1EDE6),
       child: CustomPaint(
-        painter: _FallbackTileGridPainter(x: widget.x, y: widget.y, z: widget.z),
+        painter: _FallbackTileGridPainter(
+          x: widget.x,
+          y: widget.y,
+          z: widget.z,
+        ),
       ),
     );
   }

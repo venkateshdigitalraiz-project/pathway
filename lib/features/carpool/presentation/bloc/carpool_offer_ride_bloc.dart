@@ -1,3 +1,5 @@
+// ignore_for_file: dead_null_aware_expression, dead_code, unnecessary_null_comparison
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -566,14 +568,12 @@ class CarpoolOfferRideBloc
         ),
       );
     });
-    on<CarpoolOfferSeatsChanged>(
-      (e, emit) {
-        final maxSeats = CarpoolSettingsStorage.current.maxSeatsPerRide > 0
-            ? CarpoolSettingsStorage.current.maxSeatsPerRide
-            : 4;
-        emit(state.copyWith(seats: (state.seats + e.delta).clamp(1, maxSeats)));
-      },
-    );
+    on<CarpoolOfferSeatsChanged>((e, emit) {
+      final maxSeats = CarpoolSettingsStorage.current.maxSeatsPerRide > 0
+          ? CarpoolSettingsStorage.current.maxSeatsPerRide
+          : 4;
+      emit(state.copyWith(seats: (state.seats + e.delta).clamp(1, maxSeats)));
+    });
     on<CarpoolOfferPriceChanged>((e, emit) {
       final base = state.pricePerSeat ?? e.currentBasePrice ?? 100;
       final updated = (base + e.delta).clamp(10, 15000);
@@ -604,14 +604,17 @@ class CarpoolOfferRideBloc
     on<CarpoolOfferStopoverToggled>((e, emit) {
       final candidateName = e.stopover.trim();
       final updatedSelected = Set<String>.from(state.selectedStopovers);
-      final currentObjects =
-          List<CarpoolStopoverEntity>.from(state.stopoverObjects);
+      final currentObjects = List<CarpoolStopoverEntity>.from(
+        state.stopoverObjects,
+      );
 
       if (updatedSelected.contains(candidateName)) {
         updatedSelected.remove(candidateName);
-        currentObjects.removeWhere((o) =>
-            o.city.trim().toLowerCase() == candidateName.toLowerCase() ||
-            o.name.trim().toLowerCase() == candidateName.toLowerCase());
+        currentObjects.removeWhere(
+          (o) =>
+              o.city.trim().toLowerCase() == candidateName.toLowerCase() ||
+              o.name.trim().toLowerCase() == candidateName.toLowerCase(),
+        );
         final updatedNames = currentObjects.map((o) => o.name).toList();
         emit(
           state.copyWith(
@@ -642,8 +645,9 @@ class CarpoolOfferRideBloc
           candidateAddress = e.stopoverObject!.address;
           candidateState = e.stopoverObject!.state;
         } else {
-          final coords =
-              CarpoolDistanceCalculator.resolveCoordinates(candidateName);
+          final coords = CarpoolDistanceCalculator.resolveCoordinates(
+            candidateName,
+          );
           candidateLat = coords.lat;
           candidateLng = coords.lng;
           final geo = CarpoolDistanceCalculator.findGeo(candidateName);
@@ -666,7 +670,8 @@ class CarpoolOfferRideBloc
           currentStopovers: state.selectedStopovers.toList(),
           routePolyline: polyline,
           corridorText: state.selectedRouteOption?.corridorText,
-          routeName: state.selectedRouteOption?.highwayName ??
+          routeName:
+              state.selectedRouteOption?.highwayName ??
               state.selectedRouteOption?.title,
           maxDistanceToRouteKm: 10.0,
         );
@@ -681,14 +686,17 @@ class CarpoolOfferRideBloc
         }
 
         // Prevent duplicate stopovers
-        final isDuplicate = currentObjects.any((o) =>
-            o.city.trim().toLowerCase() == candidateName.toLowerCase() ||
-            (candidateLat != 0.0 &&
-                (o.latitude - candidateLat).abs() < 0.015 &&
-                (o.longitude - candidateLng).abs() < 0.015));
+        final isDuplicate = currentObjects.any(
+          (o) =>
+              o.city.trim().toLowerCase() == candidateName.toLowerCase() ||
+              (candidateLat != 0.0 &&
+                  (o.latitude - candidateLat).abs() < 0.015 &&
+                  (o.longitude - candidateLng).abs() < 0.015),
+        );
 
         if (!isDuplicate) {
-          final newObj = e.stopoverObject ??
+          final newObj =
+              e.stopoverObject ??
               CarpoolStopoverEntity(
                 latitude: candidateLat,
                 longitude: candidateLng,
@@ -748,8 +756,9 @@ class CarpoolOfferRideBloc
         candidateAddress = e.stopoverObject!.address;
         candidateState = e.stopoverObject!.state;
       } else {
-        final coords =
-            CarpoolDistanceCalculator.resolveCoordinates(candidateName);
+        final coords = CarpoolDistanceCalculator.resolveCoordinates(
+          candidateName,
+        );
         candidateLat = coords.lat;
         candidateLng = coords.lng;
         final geo = CarpoolDistanceCalculator.findGeo(candidateName);
@@ -772,7 +781,8 @@ class CarpoolOfferRideBloc
         currentStopovers: state.selectedStopovers.toList(),
         routePolyline: polyline,
         corridorText: state.selectedRouteOption?.corridorText,
-        routeName: state.selectedRouteOption?.highwayName ??
+        routeName:
+            state.selectedRouteOption?.highwayName ??
             state.selectedRouteOption?.title,
         maxDistanceToRouteKm: 10.0,
       );
@@ -786,18 +796,22 @@ class CarpoolOfferRideBloc
         return;
       }
 
-      final currentObjects =
-          List<CarpoolStopoverEntity>.from(state.stopoverObjects);
+      final currentObjects = List<CarpoolStopoverEntity>.from(
+        state.stopoverObjects,
+      );
 
       // Prevent duplicate stopovers
-      final isDuplicate = currentObjects.any((o) =>
-          o.city.trim().toLowerCase() == candidateName.toLowerCase() ||
-          (candidateLat != 0.0 &&
-              (o.latitude - candidateLat).abs() < 0.015 &&
-              (o.longitude - candidateLng).abs() < 0.015));
+      final isDuplicate = currentObjects.any(
+        (o) =>
+            o.city.trim().toLowerCase() == candidateName.toLowerCase() ||
+            (candidateLat != 0.0 &&
+                (o.latitude - candidateLat).abs() < 0.015 &&
+                (o.longitude - candidateLng).abs() < 0.015),
+      );
 
       if (!isDuplicate) {
-        final newObj = e.stopoverObject ??
+        final newObj =
+            e.stopoverObject ??
             CarpoolStopoverEntity(
               latitude: candidateLat,
               longitude: candidateLng,
@@ -837,10 +851,11 @@ class CarpoolOfferRideBloc
     on<CarpoolOfferStopoverRemoved>((e, emit) {
       final name = e.stopover.trim().toLowerCase();
       final updatedObjects =
-          List<CarpoolStopoverEntity>.from(state.stopoverObjects)
-            ..removeWhere((o) =>
+          List<CarpoolStopoverEntity>.from(state.stopoverObjects)..removeWhere(
+            (o) =>
                 o.city.trim().toLowerCase() == name ||
-                o.name.trim().toLowerCase() == name);
+                o.name.trim().toLowerCase() == name,
+          );
       final updatedList = updatedObjects.map((o) => o.name).toList();
       final updatedSelected = Set<String>.from(state.selectedStopovers)
         ..removeWhere((s) => s.trim().toLowerCase() == name);
@@ -994,8 +1009,8 @@ class CarpoolOfferRideBloc
           double dToPoly = 9999.0;
           if (coords.lat != null && coords.lng != null && polyline.isNotEmpty) {
             dToPoly = CarpoolDistanceCalculator.distanceToPolyline(
-              coords.lat!,
-              coords.lng!,
+              coords.lat,
+              coords.lng,
               polyline,
             );
           }
@@ -1229,22 +1244,23 @@ class CarpoolOfferRideBloc
       );
 
       // Strictly preserve distance and duration from user-selected route option
-      final double? explicitDist = event.selectedDistanceKm ??
+      final double? explicitDist =
+          event.selectedDistanceKm ??
           CarpoolTemporaryRideData.instance.totalDistance ??
           state.selectedRouteOption?.distanceKm.toDouble();
 
       final safeDistance = (explicitDist != null && explicitDist > 0)
           ? explicitDist
           : ((result.distanceKm > 0 && result.distanceKm <= 3800)
-              ? result.distanceKm
-              : CarpoolDistanceCalculator.calculateDistanceKm(
-                  state.from,
-                  state.to,
-                  fromLat: oLat,
-                  fromLng: oLng,
-                  toLat: dLat,
-                  toLng: dLng,
-                ).toDouble());
+                ? result.distanceKm
+                : CarpoolDistanceCalculator.calculateDistanceKm(
+                    state.from,
+                    state.to,
+                    fromLat: oLat,
+                    fromLng: oLng,
+                    toLat: dLat,
+                    toLng: dLng,
+                  ).toDouble());
 
       final adjustedResult = CarpoolPricingEntity(
         distanceKm: safeDistance,
@@ -1430,7 +1446,8 @@ class CarpoolOfferRideBloc
         if (state.vehicleNumber.trim().isNotEmpty) state.vehicleNumber.trim(),
       ].join(' • ');
 
-      final double totalDist = event.totalDistance ??
+      final double totalDist =
+          event.totalDistance ??
           (state.selectedRouteOption != null
               ? state.selectedRouteOption!.distanceKm.toDouble()
               : CarpoolDistanceCalculator.calculateDistanceKm(
@@ -1442,51 +1459,55 @@ class CarpoolOfferRideBloc
                   toLng: dLng,
                 ).toDouble());
 
-      final bool effectiveHasToll = event.hasToll ??
-          (state.selectedRouteOption?.hasTolls ?? false);
-      final String effectiveTollType = event.tollType ??
-          (effectiveHasToll ? 'toll' : 'no_toll');
-      final String effectiveDuration = event.durationText ??
+      final bool effectiveHasToll =
+          event.hasToll ?? (state.selectedRouteOption?.hasTolls ?? false);
+      final String effectiveTollType =
+          event.tollType ?? (effectiveHasToll ? 'toll' : 'no_toll');
+      final String effectiveDuration =
+          event.durationText ??
           state.selectedRouteOption?.durationText ??
           '1 hour 15 mins';
 
-      final Map<String, dynamic> effectiveTollRoute = event.tollRoute ?? {
-        'type': effectiveTollType,
-        'duration': effectiveDuration,
-        'distance': totalDist,
-      };
+      final Map<String, dynamic> effectiveTollRoute =
+          event.tollRoute ??
+          {
+            'type': effectiveTollType,
+            'duration': effectiveDuration,
+            'distance': totalDist,
+          };
 
       final temp = CarpoolTemporaryRideData.instance;
       final List<CarpoolStopoverEntity> rawStops =
           (event.stopovers != null && event.stopovers!.isNotEmpty)
-              ? event.stopovers!
-              : (temp.stopoverHalts.isNotEmpty
-                  ? temp.stopoverHalts
-                  : (state.stopoverObjects.isNotEmpty
+          ? event.stopovers!
+          : (temp.stopoverHalts.isNotEmpty
+                ? temp.stopoverHalts
+                : (state.stopoverObjects.isNotEmpty
                       ? state.stopoverObjects
                       : (state.selectedStopovers.isNotEmpty ||
-                              state.stopovers.isNotEmpty
-                          ? (state.selectedStopovers.isNotEmpty
-                                  ? state.selectedStopovers
-                                  : state.stopovers)
-                              .map((name) {
-                                final coords =
-                                    CarpoolDistanceCalculator.resolveCoordinates(
-                                  name,
-                                );
-                                final geo =
-                                    CarpoolDistanceCalculator.findGeo(name);
-                                return CarpoolStopoverEntity(
-                                  latitude: coords.lat,
-                                  longitude: coords.lng,
-                                  address: geo != null
-                                      ? '${geo.name}, ${geo.district}, ${geo.state}'
-                                      : name,
-                                  state: geo?.state ?? 'India',
-                                  city: name.split(',').first.trim(),
-                                );
-                              }).toList()
-                          : const <CarpoolStopoverEntity>[])));
+                                state.stopovers.isNotEmpty
+                            ? (state.selectedStopovers.isNotEmpty
+                                      ? state.selectedStopovers
+                                      : state.stopovers)
+                                  .map((name) {
+                                    final coords =
+                                        CarpoolDistanceCalculator.resolveCoordinates(
+                                          name,
+                                        );
+                                    final geo =
+                                        CarpoolDistanceCalculator.findGeo(name);
+                                    return CarpoolStopoverEntity(
+                                      latitude: coords.lat,
+                                      longitude: coords.lng,
+                                      address: geo != null
+                                          ? '${geo.name}, ${geo.district}, ${geo.state}'
+                                          : name,
+                                      state: geo?.state ?? 'India',
+                                      city: name.split(',').first.trim(),
+                                    );
+                                  })
+                                  .toList()
+                            : const <CarpoolStopoverEntity>[])));
 
       final orderedStops = CarpoolDistanceCalculator.orderStopoverEntities(
         start: state.from,
@@ -1501,21 +1522,24 @@ class CarpoolOfferRideBloc
             .toList(),
       );
 
-      final List<Map<String, dynamic>> serializedStopovers =
-          orderedStops.asMap().entries.map((entry) {
-        final order = entry.key + 1;
-        final stop = entry.value;
-        return {
-          'order': order,
-          'city': stop.city.isNotEmpty
-              ? stop.city
-              : _extractCity(stop.address),
-          'address': stop.address.isNotEmpty ? stop.address : stop.city,
-          'state': stop.state.isNotEmpty ? stop.state : 'India',
-          'latitude': stop.latitude,
-          'longitude': stop.longitude,
-        };
-      }).toList();
+      final List<Map<String, dynamic>> serializedStopovers = orderedStops
+          .asMap()
+          .entries
+          .map((entry) {
+            final order = entry.key + 1;
+            final stop = entry.value;
+            return {
+              'order': order,
+              'city': stop.city.isNotEmpty
+                  ? stop.city
+                  : _extractCity(stop.address),
+              'address': stop.address.isNotEmpty ? stop.address : stop.city,
+              'state': stop.state.isNotEmpty ? stop.state : 'India',
+              'latitude': stop.latitude,
+              'longitude': stop.longitude,
+            };
+          })
+          .toList();
 
       final ride = await _publishRide(
         CarpoolPublishRideParams(
@@ -1560,14 +1584,16 @@ class CarpoolOfferRideBloc
       // Clear temporary saved data after running publish API
       CarpoolTemporaryRideData.instance.clear();
 
-      emit(state.copyWith(
-        status: CarpoolStatus.success,
-        publishedRide: ride,
-        stopovers: const [],
-        selectedStopovers: const {},
-        stopoverObjects: const [],
-        clearSelectedRoute: true,
-      ));
+      emit(
+        state.copyWith(
+          status: CarpoolStatus.success,
+          publishedRide: ride,
+          stopovers: const [],
+          selectedStopovers: const {},
+          stopoverObjects: const [],
+          clearSelectedRoute: true,
+        ),
+      );
     } catch (e) {
       emit(state.copyWith(status: CarpoolStatus.failure, error: '$e'));
     }

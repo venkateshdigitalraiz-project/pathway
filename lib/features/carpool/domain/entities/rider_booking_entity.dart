@@ -2,6 +2,41 @@ import 'package:equatable/equatable.dart';
 
 enum RiderBookingStatus { pending, accepted, confirmed, completed, cancelled }
 
+/// Rating details submitted by the passenger for a completed booking (`myRating`).
+class RiderBookingRatingEntity extends Equatable {
+  final String id;
+  final int score;
+  final String? review;
+  final int cleanliness;
+  final int punctuality;
+  final int driving;
+  final String ratingType;
+  final DateTime? createdAt;
+
+  const RiderBookingRatingEntity({
+    this.id = '',
+    required this.score,
+    this.review,
+    this.cleanliness = 0,
+    this.punctuality = 0,
+    this.driving = 0,
+    this.ratingType = 'passenger_to_driver',
+    this.createdAt,
+  });
+
+  @override
+  List<Object?> get props => [
+        id,
+        score,
+        review,
+        cleanliness,
+        punctuality,
+        driving,
+        ratingType,
+        createdAt,
+      ];
+}
+
 /// Entity representing a booking made by a rider/passenger.
 class RiderBookingEntity extends Equatable {
   const RiderBookingEntity({
@@ -25,6 +60,18 @@ class RiderBookingEntity extends Equatable {
     this.pickupOtp,
     this.bookingCode,
     this.passengerNotes,
+    this.paymentStatus = '',
+    this.otpVerified = false,
+    this.boardedAt,
+    this.rideStatus,
+    this.rideDuration,
+    this.distanceKm,
+    this.refundAmount = 0,
+    this.refundPercentage = 0,
+    this.cancellationReason,
+    this.hasRated = false,
+    this.myRating,
+    this.driverRatedMe = false,
   });
 
   final String id;
@@ -47,6 +94,18 @@ class RiderBookingEntity extends Equatable {
   final String? pickupOtp;
   final String? bookingCode;
   final String? passengerNotes;
+  final String paymentStatus;
+  final bool otpVerified;
+  final DateTime? boardedAt;
+  final String? rideStatus;
+  final String? rideDuration;
+  final double? distanceKm;
+  final int refundAmount;
+  final int refundPercentage;
+  final String? cancellationReason;
+  final bool hasRated;
+  final RiderBookingRatingEntity? myRating;
+  final bool driverRatedMe;
 
   /// Returns `bookingCode` (e.g. "BK-2026-2917") when present, else `#id`
   String get displayBookingId {
@@ -108,6 +167,9 @@ class RiderBookingEntity extends Equatable {
     String? passengerNotes,
     String? vehicleModel,
     String? vehicleNumber,
+    bool? hasRated,
+    RiderBookingRatingEntity? myRating,
+    bool? driverRatedMe,
   }) {
     return RiderBookingEntity(
       id: id,
@@ -130,6 +192,18 @@ class RiderBookingEntity extends Equatable {
       pickupOtp: pickupOtp,
       bookingCode: bookingCode,
       passengerNotes: passengerNotes ?? this.passengerNotes,
+      paymentStatus: paymentStatus,
+      otpVerified: otpVerified,
+      boardedAt: boardedAt,
+      rideStatus: rideStatus,
+      rideDuration: rideDuration,
+      distanceKm: distanceKm,
+      refundAmount: refundAmount,
+      refundPercentage: refundPercentage,
+      cancellationReason: cancellationReason,
+      hasRated: hasRated ?? this.hasRated,
+      myRating: myRating ?? this.myRating,
+      driverRatedMe: driverRatedMe ?? this.driverRatedMe,
     );
   }
 
@@ -155,6 +229,18 @@ class RiderBookingEntity extends Equatable {
         pickupOtp,
         bookingCode,
         passengerNotes,
+        paymentStatus,
+        otpVerified,
+        boardedAt,
+        rideStatus,
+        rideDuration,
+        distanceKm,
+        refundAmount,
+        refundPercentage,
+        cancellationReason,
+        hasRated,
+        myRating,
+        driverRatedMe,
       ];
 }
 

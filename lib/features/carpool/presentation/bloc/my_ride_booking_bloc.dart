@@ -1,9 +1,11 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/utils/carpool_status.dart';
+import '../../data/repositories/my_ride_booking_repository_impl.dart';
 import '../../domain/entities/rider_booking_entity.dart';
 import '../../domain/usecases/cancel_my_ride_booking_usecase.dart';
 import '../../domain/usecases/get_my_ride_bookings_usecase.dart';
+import '../../domain/usecases/rate_ride_usecase.dart';
 
 // ── Events ─────────────────────────────────────────────────────────────
 abstract class MyRideBookingEvent extends Equatable {
@@ -42,6 +44,23 @@ class MyRideBookingRefreshed extends MyRideBookingEvent {
   const MyRideBookingRefreshed();
 }
 
+class MyRideBookingRateRequested extends MyRideBookingEvent {
+  final String rideId;
+  final String bookingId;
+  final int score;
+  final String review;
+
+  const MyRideBookingRateRequested({
+    required this.rideId,
+    required this.bookingId,
+    required this.score,
+    required this.review,
+  });
+
+  @override
+  List<Object?> get props => [rideId, bookingId, score, review];
+}
+
 // ── State ──────────────────────────────────────────────────────────────
 class MyRideBookingState extends Equatable {
   final CarpoolStatus status;
@@ -49,6 +68,8 @@ class MyRideBookingState extends Equatable {
   final String searchQuery;
   final List<RiderBookingEntity> bookings;
   final String? cancellingBookingId;
+  final String? ratingBookingId;
+  final List<String> ratedBookingIds;
   final String? message;
   final bool isError;
 
@@ -58,6 +79,8 @@ class MyRideBookingState extends Equatable {
     this.searchQuery = '',
     this.bookings = const [],
     this.cancellingBookingId,
+    this.ratingBookingId,
+    this.ratedBookingIds = const [],
     this.message,
     this.isError = false,
   });
@@ -116,6 +139,9 @@ class MyRideBookingState extends Equatable {
     List<RiderBookingEntity>? bookings,
     String? cancellingBookingId,
     bool clearCancelling = false,
+    String? ratingBookingId,
+    bool clearRating = false,
+    List<String>? ratedBookingIds,
     String? message,
     bool? isError,
   }) {
@@ -127,6 +153,10 @@ class MyRideBookingState extends Equatable {
       cancellingBookingId: clearCancelling
           ? null
           : (cancellingBookingId ?? this.cancellingBookingId),
+      ratingBookingId: clearRating
+          ? null
+          : (ratingBookingId ?? this.ratingBookingId),
+      ratedBookingIds: ratedBookingIds ?? this.ratedBookingIds,
       message: message,
       isError: isError ?? this.isError,
     );
@@ -139,6 +169,8 @@ class MyRideBookingState extends Equatable {
         searchQuery,
         bookings,
         cancellingBookingId,
+        ratingBookingId,
+        ratedBookingIds,
         message,
         isError,
       ];
@@ -149,16 +181,19 @@ class MyRideBookingBloc
     extends Bloc<MyRideBookingEvent, MyRideBookingState> {
   final GetMyRideBookingsUseCase getMyBookings;
   final CancelMyRideBookingUseCase cancelBooking;
+  final RateRideUseCase? rateRide;
 
   MyRideBookingBloc({
     required this.getMyBookings,
     required this.cancelBooking,
+    this.rateRide,
   }) : super(const MyRideBookingState()) {
     on<MyRideBookingStarted>(_onStarted);
     on<MyRideBookingTabChanged>(_onTabChanged);
     on<MyRideBookingSearchQueryChanged>(_onSearchQueryChanged);
     on<MyRideBookingCancelRequested>(_onCancelBooking);
     on<MyRideBookingRefreshed>(_onRefreshed);
+    on<MyRideBookingRateRequested>(_onRateRide);
   }
 
   Future<void> _onStarted(
@@ -247,5 +282,77 @@ class MyRideBookingBloc
         ),
       );
     } catch (_) {}
+  }
+
+  Future<void> _onRateRide(
+    MyRideBookingRateRequested event,
+    Emitter<MyRideBookingState> emit,
+  ) async {
+    if (state.ratingBookingId != null) return;
+    emit(
+      state.copyWith(
+        ratingBookingId: event.bookingId,
+        message: null,
+        isError: false,
+      ),
+    );
+    try {
+      final useCase =
+          rateRide ?? RateRideUseCase(MyRideBookingRepositoryImpl());
+      final successMsg = await useCase(
+        rideId: event.rideId,
+        bookingId: event.bookingId,
+        score: event.score,
+        review: event.review,
+      );
+      final updatedRated = List<String>.from(state.ratedBookingIds);
+      if (!updatedRated.contains(event.bookingId)) {
+        updatedRated.add(event.bookingId);
+      }
+      List<RiderBookingEntity> refreshedBookings;
+      try {
+        refreshedBookings = await getMyBookings();
+      } catch (_) {
+        refreshedBookings = state.bookings.map((b) {
+          if (b.id == event.bookingId) {
+            return b.copyWith(
+              hasRated: true,
+              myRating: RiderBookingRatingEntity(
+                score: event.score,
+                review: event.review.trim().isNotEmpty
+                    ? event.review.trim()
+                    : null,
+                cleanliness: event.score,
+                punctuality: event.score,
+                driving: event.score,
+              ),
+            );
+          }
+          return b;
+        }).toList();
+      }
+      emit(
+        state.copyWith(
+          status: CarpoolStatus.success,
+          clearRating: true,
+          bookings: refreshedBookings,
+          ratedBookingIds: updatedRated,
+          message: successMsg,
+          isError: false,
+        ),
+      );
+    } catch (e) {
+      final friendlyMsg =
+          e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      emit(
+        state.copyWith(
+          clearRating: true,
+          message: friendlyMsg.isNotEmpty
+              ? friendlyMsg
+              : 'Failed to submit review. Please try again.',
+          isError: true,
+        ),
+      );
+    }
   }
 }

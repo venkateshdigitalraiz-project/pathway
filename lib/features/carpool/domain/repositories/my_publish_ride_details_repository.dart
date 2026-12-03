@@ -8,4 +8,8 @@ abstract class MyPublishRideDetailsRepository {
     required String bookingId,
     required String otp,
   });
+
+  Future<String> startRide(String rideId);
+
+  Future<String> completeRide(String rideId);
 }

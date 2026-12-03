@@ -221,20 +221,15 @@ class _CarpoolMyRidesPageState extends State<CarpoolMyRidesPage> {
     }
   }
 
-  Future<void> _startRide(
-    BuildContext context,
-    CarpoolRideEntity ride,
-  ) async {
+  Future<void> _startRide(BuildContext context, CarpoolRideEntity ride) async {
     await StartRidePage.show(context, ride: ride);
   }
 
   void _showDetails(BuildContext context, CarpoolRideEntity ride) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => MyPublishRideDetailsPage(
-          rideId: ride.id,
-          initialRide: ride,
-        ),
+        builder: (_) =>
+            MyPublishRideDetailsPage(rideId: ride.id, initialRide: ride),
       ),
     );
   }
@@ -771,7 +766,8 @@ class _PublishedRideCard extends StatelessWidget {
   static bool isNearOrExactDepartureTime(DateTime departure) {
     final now = DateTime.now();
 
-    final isSameDate = now.year == departure.year &&
+    final isSameDate =
+        now.year == departure.year &&
         now.month == departure.month &&
         now.day == departure.day;
 
@@ -786,10 +782,6 @@ class _PublishedRideCard extends StatelessWidget {
     // diffMinutes == 0: exact same time
     // diffMinutes < 0: departure time has arrived / within 3 hours (180 mins)
     return diffMinutes <= 60 && diffMinutes >= -180;
-  }
-
-  void _startDefault(BuildContext context) {
-    StartRidePage.show(context, ride: ride);
   }
 
   static ({String place, String city}) _resolveLocation(
@@ -1221,54 +1213,6 @@ class _PublishedRideCard extends StatelessWidget {
 
           const SizedBox(height: 14),
 
-          // 5. Action Buttons ("Start Ride", "View Details" & "Cancel Ride")
-          if (isUpcoming && isNearOrExactTime) ...[
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onStart ?? () => _startDefault(context),
-              child: Container(
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF10B981), Color(0xFF059669)],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                  ),
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF10B981).withOpacity(0.35),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.play_arrow_rounded,
-                      size: 22,
-                      color: Colors.white,
-                    ),
-                    SizedBox(width: 6),
-                    Text(
-                      'Start Ride',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14.5,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-
           Row(
             children: [
               Expanded(
@@ -1280,7 +1224,7 @@ class _PublishedRideCard extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: const Color(0xFFEFE8FD),
-                      borderRadius: BorderRadius.circular(21),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: const Color(0xFFDDD6FE),
                         width: 1.1,

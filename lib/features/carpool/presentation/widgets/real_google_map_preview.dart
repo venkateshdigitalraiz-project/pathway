@@ -52,7 +52,6 @@ class RealGoogleMapPreview extends StatefulWidget {
 class _RealGoogleMapPreviewState extends State<RealGoogleMapPreview> {
   // Map Type: 0 = Roadmap, 1 = Terrain, 2 = Satellite
   int _currentMapTypeIndex = 0;
-  bool _trafficEnabled = true;
   bool _hasFittedInitialRoute = false;
 
   late PlaceGeoInfo _fromGeo;
@@ -588,24 +587,6 @@ class _RealGoogleMapPreviewState extends State<RealGoogleMapPreview> {
     );
   }
 
-  String _getGoogleTileUrl(int x, int y, int z) {
-    final serverIndex = (x + y).abs() % 4;
-    String lyrs;
-
-    if (_currentMapTypeIndex == 2) {
-      // Satellite Imagery with Road & Sub-City Labels (Hybrid)
-      lyrs = 'y';
-    } else if (_currentMapTypeIndex == 1) {
-      // Topographic Terrain with Sub-Cities & Towns
-      lyrs = 'p';
-    } else {
-      // Standard Google Roadmap (with optional live traffic)
-      lyrs = _trafficEnabled ? 'm,traffic' : 'm';
-    }
-
-    return 'https://mt$serverIndex.google.com/vt/lyrs=$lyrs&hl=en&x=$x&y=$y&z=$z';
-  }
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -899,7 +880,8 @@ class _GoogleRoutePolylinePainter extends CustomPainter {
     final occupiedRects = <Rect>[];
 
     // 2. Pre-calculate Pick-up (Origin) Google Azure Marker Pill & Area
-    final isFromValid = fromGeo.lat >= 6.5 &&
+    final isFromValid =
+        fromGeo.lat >= 6.5 &&
         fromGeo.lat <= 38.0 &&
         fromGeo.lng >= 68.0 &&
         fromGeo.lng <= 98.0;
@@ -930,7 +912,8 @@ class _GoogleRoutePolylinePainter extends CustomPainter {
     }
 
     // 3. Pre-calculate Drop-off (Destination) Google Red Teardrop Marker Pill & Area
-    final isToValid = toGeo.lat >= 6.5 &&
+    final isToValid =
+        toGeo.lat >= 6.5 &&
         toGeo.lat <= 38.0 &&
         toGeo.lng >= 68.0 &&
         toGeo.lng <= 98.0;
@@ -966,7 +949,8 @@ class _GoogleRoutePolylinePainter extends CustomPainter {
 
     for (int i = 0; i < haltGeos.length; i++) {
       final halt = haltGeos[i];
-      final isHaltValid = halt.lat >= 6.5 &&
+      final isHaltValid =
+          halt.lat >= 6.5 &&
           halt.lat <= 38.0 &&
           halt.lng >= 68.0 &&
           halt.lng <= 98.0;
@@ -1067,7 +1051,10 @@ class _GoogleRoutePolylinePainter extends CustomPainter {
     }
 
     // 5. Render Pick-up (Origin) Google Azure Marker
-    if (isFromValid && originPos != null && fromPillRect != null && fromTp != null) {
+    if (isFromValid &&
+        originPos != null &&
+        fromPillRect != null &&
+        fromTp != null) {
       _drawPin(
         canvas: canvas,
         position: originPos,
@@ -1177,10 +1164,7 @@ class _GoogleRoutePolylinePainter extends CustomPainter {
         (pillRect.center.dx - position.dx).abs() > 4) {
       final leaderPath = Path()
         ..moveTo(position.dx, pinHeadY)
-        ..lineTo(
-          pillRect.center.dx,
-          isAbove ? pillRect.bottom : pillRect.top,
-        );
+        ..lineTo(pillRect.center.dx, isAbove ? pillRect.bottom : pillRect.top);
       canvas.drawPath(
         leaderPath,
         Paint()
@@ -1192,7 +1176,10 @@ class _GoogleRoutePolylinePainter extends CustomPainter {
 
     // Halt Label Pill (Clean white card with subtle amber border, NO red box, NO coordinates)
     canvas.drawRRect(
-      RRect.fromRectAndRadius(pillRect.shift(const Offset(0, 1.5)), const Radius.circular(6)),
+      RRect.fromRectAndRadius(
+        pillRect.shift(const Offset(0, 1.5)),
+        const Radius.circular(6),
+      ),
       Paint()
         ..color = Colors.black.withOpacity(0.12)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
@@ -1271,7 +1258,10 @@ class _GoogleRoutePolylinePainter extends CustomPainter {
 
     // Shadow
     canvas.drawRRect(
-      RRect.fromRectAndRadius(pillRect.shift(const Offset(0, 1.5)), const Radius.circular(6)),
+      RRect.fromRectAndRadius(
+        pillRect.shift(const Offset(0, 1.5)),
+        const Radius.circular(6),
+      ),
       Paint()
         ..color = Colors.black.withOpacity(0.12)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
@@ -1407,10 +1397,7 @@ class _MultiSourceMapTileState extends State<_MultiSourceMapTile> {
         if (loadingProgress == null) return child;
         return Stack(
           fit: StackFit.expand,
-          children: [
-            _buildFallbackCanvas(),
-            child,
-          ],
+          children: [_buildFallbackCanvas(), child],
         );
       },
     );
@@ -1420,7 +1407,11 @@ class _MultiSourceMapTileState extends State<_MultiSourceMapTile> {
     return Container(
       color: const Color(0xFFF1EDE6),
       child: CustomPaint(
-        painter: _FallbackTileGridPainter(x: widget.x, y: widget.y, z: widget.z),
+        painter: _FallbackTileGridPainter(
+          x: widget.x,
+          y: widget.y,
+          z: widget.z,
+        ),
       ),
     );
   }

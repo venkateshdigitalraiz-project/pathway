@@ -87,7 +87,8 @@ class _StopoverSearchMapViewState extends State<_StopoverSearchMapView> {
     _searchFocusNode.addListener(() {
       if (mounted) {
         setState(() {
-          _showSuggestionsDropdown = _searchFocusNode.hasFocus &&
+          _showSuggestionsDropdown =
+              _searchFocusNode.hasFocus &&
               _searchController.text.trim().isNotEmpty;
         });
       }
@@ -171,7 +172,8 @@ class _StopoverSearchMapViewState extends State<_StopoverSearchMapView> {
     double? lat = prediction.lat;
     double? lng = prediction.lng;
 
-    final bool hasValidCoords = lat != null &&
+    final bool hasValidCoords =
+        lat != null &&
         lng != null &&
         lat >= 6.5 &&
         lat <= 38.0 &&
@@ -179,7 +181,8 @@ class _StopoverSearchMapViewState extends State<_StopoverSearchMapView> {
         lng <= 98.0;
 
     if (!hasValidCoords) {
-      final cached = CarpoolDistanceCalculator.findGeo(cityName) ??
+      final cached =
+          CarpoolDistanceCalculator.findGeo(cityName) ??
           CarpoolDistanceCalculator.findGeo(prediction.description);
       if (cached != null && cached.lat >= 6.5 && cached.lat <= 38.0) {
         lat = cached.lat;
@@ -193,18 +196,21 @@ class _StopoverSearchMapViewState extends State<_StopoverSearchMapView> {
       }
 
       if (lat == null || lng == null || lat < 6.5 || lat > 38.0) {
-        final fetched = await CarpoolDistanceCalculator.fetchGeocodeCoordinates(
-          prediction.placeId.isNotEmpty
-              ? prediction.placeId
-              : prediction.description,
-          isPlaceId: prediction.placeId.isNotEmpty,
-        ) ?? await CarpoolDistanceCalculator.fetchGeocodeCoordinates(
-          prediction.description,
-          isPlaceId: false,
-        ) ?? await CarpoolDistanceCalculator.fetchGeocodeCoordinates(
-          cityName,
-          isPlaceId: false,
-        );
+        final fetched =
+            await CarpoolDistanceCalculator.fetchGeocodeCoordinates(
+              prediction.placeId.isNotEmpty
+                  ? prediction.placeId
+                  : prediction.description,
+              isPlaceId: prediction.placeId.isNotEmpty,
+            ) ??
+            await CarpoolDistanceCalculator.fetchGeocodeCoordinates(
+              prediction.description,
+              isPlaceId: false,
+            ) ??
+            await CarpoolDistanceCalculator.fetchGeocodeCoordinates(
+              cityName,
+              isPlaceId: false,
+            );
 
         if (fetched != null && fetched.lat >= 6.5 && fetched.lat <= 38.0) {
           lat = fetched.lat;
@@ -257,7 +263,8 @@ class _StopoverSearchMapViewState extends State<_StopoverSearchMapView> {
       currentStopovers: state.selectedStopovers.toList(),
       routePolyline: routePolyline,
       corridorText: state.selectedRouteOption?.corridorText,
-      routeName: state.selectedRouteOption?.highwayName ??
+      routeName:
+          state.selectedRouteOption?.highwayName ??
           state.selectedRouteOption?.title,
       maxDistanceToRouteKm: 10.0,
     );
@@ -340,8 +347,6 @@ class _StopoverSearchMapViewState extends State<_StopoverSearchMapView> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryPurple = Color(0xFF4C2BF0);
-
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -375,7 +380,8 @@ class _StopoverSearchMapViewState extends State<_StopoverSearchMapView> {
                             zoom: _selectedPlace != null ? 13.5 : 10.5,
                             pickupPlace: null, // No route markers by default
                             dropoffPlace: null,
-                            routeWaypoints: const [], // Blank map: No route polylines
+                            routeWaypoints:
+                                const [], // Blank map: No route polylines
                             routes: const [],
                             singleMarkerPlace: _selectedPlace,
                             isSingleMarkerValid: _isCityValid,
@@ -777,10 +783,7 @@ class _StopoverSearchMapViewState extends State<_StopoverSearchMapView> {
 
               // Visual Status Badge (Green vs Red)
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: isValid
                       ? const Color(0xFFDCFCE7)

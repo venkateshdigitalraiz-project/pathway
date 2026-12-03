@@ -280,4 +280,121 @@ class MyRideBookingRepositoryImpl implements MyRideBookingRepository {
       throw Exception('Unexpected error during cancellation: $e');
     }
   }
+
+  @override
+  Future<String> rateRide({
+    required String rideId,
+    required String bookingId,
+    required int score,
+    required String review,
+  }) async {
+    final targetUrl = ApiEndpoints.rateRide(rideId);
+    final uri = Uri.parse(targetUrl);
+    final reviewText = review.trim();
+
+    final payload = jsonEncode({
+      'score': score,
+      'review': reviewText,
+      'cleanliness': score,
+      'punctuality': score,
+      'driving': score,
+      'bookingId': bookingId,
+    });
+    final bodyBytes = utf8.encode(payload);
+
+    try {
+      final storage = AuthLocalStorage();
+      await storage.init();
+      final rawToken = await storage.getAccessTokenAsync();
+      String? cleanToken;
+      if (rawToken != null && rawToken.isNotEmpty) {
+        String t = rawToken.trim();
+        while (t.toLowerCase().startsWith('bearer ')) {
+          t = t.substring(7).trim();
+        }
+        cleanToken = t.isNotEmpty ? t : null;
+      }
+
+      final headers = <String, String>{
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        if (cleanToken != null && cleanToken.isNotEmpty)
+          'Authorization': 'Bearer $cleanToken',
+      };
+
+      ApiLogger.logRequest(
+        title: 'RATE_RIDE',
+        method: 'POST',
+        url: targetUrl,
+        headers: headers,
+        body: payload,
+      );
+
+      final client = HttpClient();
+      client.connectionTimeout = const Duration(seconds: 10);
+
+      final request = await client.postUrl(uri).timeout(
+        const Duration(seconds: 10),
+      );
+      request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      if (cleanToken != null && cleanToken.isNotEmpty) {
+        request.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Bearer $cleanToken',
+        );
+      }
+      request.contentLength = bodyBytes.length;
+      request.add(bodyBytes);
+
+      final response = await request.close().timeout(
+        const Duration(seconds: 10),
+      );
+      final responseBody = await response.transform(utf8.decoder).join();
+
+      ApiLogger.logResponse(
+        title: 'RATE_RIDE',
+        url: targetUrl,
+        statusCode: response.statusCode,
+        responseBody: responseBody,
+      );
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        try {
+          final decoded = jsonDecode(responseBody);
+          if (decoded is Map &&
+              decoded['message'] != null &&
+              decoded['message'].toString().trim().isNotEmpty) {
+            return decoded['message'].toString().trim();
+          }
+        } catch (_) {}
+        return 'Review submitted successfully!';
+      }
+
+      String errorMessage = 'Failed to submit review (${response.statusCode})';
+      try {
+        final decoded = jsonDecode(responseBody);
+        if (decoded is Map) {
+          final msg = decoded['message'] ?? decoded['error'];
+          if (msg != null && msg.toString().trim().isNotEmpty) {
+            errorMessage = msg.toString();
+          }
+        }
+      } catch (_) {}
+      throw Exception(errorMessage);
+    } catch (e) {
+      ApiLogger.logError(
+        title: 'RATE_RIDE',
+        url: targetUrl,
+        error: e,
+      );
+      if (e is SocketException) {
+        throw Exception(
+          'Unable to reach server. Please check your network connection.',
+        );
+      }
+      if (e is Exception) rethrow;
+      throw Exception('Unexpected error submitting review: $e');
+    }
+  }
 }

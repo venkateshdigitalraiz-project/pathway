@@ -1,5 +1,46 @@
 import '../../domain/entities/rider_booking_entity.dart';
 
+class RiderBookingRatingModel extends RiderBookingRatingEntity {
+  const RiderBookingRatingModel({
+    super.id,
+    required super.score,
+    super.review,
+    super.cleanliness,
+    super.punctuality,
+    super.driving,
+    super.ratingType,
+    super.createdAt,
+  });
+
+  factory RiderBookingRatingModel.fromJson(Map<String, dynamic> json) {
+    DateTime? createdAt;
+    if (json['createdAt'] != null) {
+      createdAt = DateTime.tryParse(json['createdAt'].toString())?.toLocal();
+    }
+    return RiderBookingRatingModel(
+      id: json['id']?.toString() ?? json['_id']?.toString() ?? '',
+      score: (json['score'] as num?)?.toInt() ?? 0,
+      review: json['review']?.toString().trim(),
+      cleanliness: (json['cleanliness'] as num?)?.toInt() ?? 0,
+      punctuality: (json['punctuality'] as num?)?.toInt() ?? 0,
+      driving: (json['driving'] as num?)?.toInt() ?? 0,
+      ratingType: json['ratingType']?.toString() ?? 'passenger_to_driver',
+      createdAt: createdAt,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'score': score,
+        'review': review,
+        'cleanliness': cleanliness,
+        'punctuality': punctuality,
+        'driving': driving,
+        'ratingType': ratingType,
+        'createdAt': createdAt?.toIso8601String(),
+      };
+}
+
 class RiderBookingModel extends RiderBookingEntity {
   const RiderBookingModel({
     required super.id,
@@ -22,6 +63,18 @@ class RiderBookingModel extends RiderBookingEntity {
     super.pickupOtp,
     super.bookingCode,
     super.passengerNotes,
+    super.paymentStatus,
+    super.otpVerified,
+    super.boardedAt,
+    super.rideStatus,
+    super.rideDuration,
+    super.distanceKm,
+    super.refundAmount,
+    super.refundPercentage,
+    super.cancellationReason,
+    super.hasRated,
+    super.myRating,
+    super.driverRatedMe,
   });
 
   factory RiderBookingModel.fromJson(Map<String, dynamic> json) {
@@ -152,6 +205,37 @@ class RiderBookingModel extends RiderBookingEntity {
         json['passengerNotes']?.toString() ??
         json['notes']?.toString() ??
         rideMap?['notes']?.toString();
+    final paymentStatus = json['paymentStatus']?.toString().trim() ?? '';
+    final otpVerified = json['otpVerified'] == true;
+    DateTime? boardedAt;
+    if (json['boardedAt'] != null) {
+      boardedAt = DateTime.tryParse(json['boardedAt'].toString())?.toLocal();
+    }
+    final rideStatus = rideMap?['status']?.toString().trim();
+    final rideDuration = rideMap?['toll_route'] is Map
+        ? rideMap!['toll_route']['duration']?.toString().trim()
+        : null;
+    final distanceKm =
+        (rideMap?['distanceKm'] as num?)?.toDouble() ??
+        (rideMap?['totalDistance'] as num?)?.toDouble() ??
+        (rideMap?['toll_route'] is Map
+            ? (rideMap!['toll_route']['distance'] as num?)?.toDouble()
+            : null);
+    final refundAmount = (json['refundAmount'] as num?)?.toInt() ?? 0;
+    final refundPercentage = (json['refundPercentage'] as num?)?.toInt() ?? 0;
+    final cancellationReason = json['cancellationReason']?.toString().trim();
+    final hasRated = json['hasRated'] == true;
+    final driverRatedMe = json['driverRatedMe'] == true;
+    RiderBookingRatingModel? myRating;
+    if (json['myRating'] is Map<String, dynamic>) {
+      myRating = RiderBookingRatingModel.fromJson(
+        json['myRating'] as Map<String, dynamic>,
+      );
+    } else if (json['myRating'] is Map) {
+      myRating = RiderBookingRatingModel.fromJson(
+        (json['myRating'] as Map).map((k, v) => MapEntry(k.toString(), v)),
+      );
+    }
 
     // 6. Status: check 'bookingStatus' first (API sends "pending", "accepted", "confirmed", "completed", "cancelled"), then 'status'
     RiderBookingStatus status = RiderBookingStatus.pending;
@@ -200,6 +284,21 @@ class RiderBookingModel extends RiderBookingEntity {
       pickupOtp: pickupOtp,
       bookingCode: bookingCode,
       passengerNotes: passengerNotes,
+      paymentStatus: paymentStatus,
+      otpVerified: otpVerified,
+      boardedAt: boardedAt,
+      rideStatus: rideStatus,
+      rideDuration: rideDuration,
+      distanceKm: distanceKm,
+      refundAmount: refundAmount,
+      refundPercentage: refundPercentage,
+      cancellationReason:
+          (cancellationReason != null && cancellationReason.isNotEmpty)
+              ? cancellationReason
+              : null,
+      hasRated: hasRated || myRating != null,
+      myRating: myRating,
+      driverRatedMe: driverRatedMe,
     );
   }
 
@@ -224,6 +323,20 @@ class RiderBookingModel extends RiderBookingEntity {
     'pickupOtp': pickupOtp,
     'bookingCode': bookingCode,
     'passengerNotes': passengerNotes,
+    'paymentStatus': paymentStatus,
+    'otpVerified': otpVerified,
+    'boardedAt': boardedAt?.toIso8601String(),
+    'rideStatus': rideStatus,
+    'rideDuration': rideDuration,
+    'distanceKm': distanceKm,
+    'refundAmount': refundAmount,
+    'refundPercentage': refundPercentage,
+    'cancellationReason': cancellationReason,
+    'hasRated': hasRated,
+    'myRating': myRating is RiderBookingRatingModel
+        ? (myRating as RiderBookingRatingModel).toJson()
+        : null,
+    'driverRatedMe': driverRatedMe,
   };
 
   @override
@@ -232,6 +345,9 @@ class RiderBookingModel extends RiderBookingEntity {
     String? passengerNotes,
     String? vehicleModel,
     String? vehicleNumber,
+    bool? hasRated,
+    RiderBookingRatingEntity? myRating,
+    bool? driverRatedMe,
   }) {
     return RiderBookingModel(
       id: id,
@@ -254,6 +370,18 @@ class RiderBookingModel extends RiderBookingEntity {
       pickupOtp: pickupOtp,
       bookingCode: bookingCode,
       passengerNotes: passengerNotes ?? this.passengerNotes,
+      paymentStatus: paymentStatus,
+      otpVerified: otpVerified,
+      boardedAt: boardedAt,
+      rideStatus: rideStatus,
+      rideDuration: rideDuration,
+      distanceKm: distanceKm,
+      refundAmount: refundAmount,
+      refundPercentage: refundPercentage,
+      cancellationReason: cancellationReason,
+      hasRated: hasRated ?? this.hasRated,
+      myRating: myRating ?? this.myRating,
+      driverRatedMe: driverRatedMe ?? this.driverRatedMe,
     );
   }
 }

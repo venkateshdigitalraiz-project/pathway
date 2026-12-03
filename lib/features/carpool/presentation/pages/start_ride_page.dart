@@ -7,10 +7,8 @@ import 'package:intl/intl.dart';
 import '../../../../core/utils/carpool_formatters.dart';
 import '../../../../core/utils/carpool_status.dart';
 import '../../domain/entities/carpool_entities.dart';
-import '../../domain/entities/carpool_ride_review_entity.dart';
 import '../../domain/entities/start_ride_entity.dart';
 import '../bloc/start_ride_bloc.dart';
-import '../widgets/carpool_ride_completed_and_review_pages.dart';
 
 /// Single-class comprehensive Clean Architecture Start Ride flow.
 /// Accurately implements all screens shown in the design:
@@ -24,11 +22,7 @@ class StartRidePage extends StatelessWidget {
   final CarpoolRideEntity ride;
   final StartRidePassengerEntity? passenger;
 
-  const StartRidePage({
-    super.key,
-    required this.ride,
-    this.passenger,
-  });
+  const StartRidePage({super.key, required this.ride, this.passenger});
 
   /// Static entry-point to navigate to [StartRidePage] with BLoC
   static Future<void> show(
@@ -40,10 +34,9 @@ class StartRidePage extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (_) => BlocProvider(
-          create: (_) => StartRideBloc(
-            initialRide: ride,
-            initialPassenger: passenger,
-          )..add(StartRideStarted(ride, customPassenger: passenger)),
+          create: (_) =>
+              StartRideBloc(initialRide: ride, initialPassenger: passenger)
+                ..add(StartRideStarted(ride, customPassenger: passenger)),
           child: StartRidePage(ride: ride, passenger: passenger),
         ),
       ),
@@ -71,30 +64,8 @@ class StartRidePage extends StatelessWidget {
       listener: (context, state) {
         if (state.isCompleted) {
           final currentRide = state.ride ?? ride;
-          final effectivePassenger =
-              _getEffectivePassenger(state, currentRide);
-          final reviewInfo = CarpoolRideReviewInfoEntity(
-            rideId: currentRide.id,
-            bookingId: effectivePassenger.id,
-            fromAddress: effectivePassenger.pickupLocation.isNotEmpty
-                ? effectivePassenger.pickupLocation
-                : currentRide.from,
-            toAddress: effectivePassenger.dropoffLocation.isNotEmpty
-                ? effectivePassenger.dropoffLocation
-                : currentRide.to,
-            rideDate: DateFormat('dd MMM, yyyy').format(currentRide.departure),
-            rideTime: DateFormat('h:mm a').format(currentRide.departure),
-            personName: effectivePassenger.name,
-            personRole: 'Passenger',
-            personRating: effectivePassenger.rating,
-            personAvatar: effectivePassenger.avatarUrl,
-            isVerified: true,
-          );
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => CarpoolRideCompletedPage(rideInfo: reviewInfo),
-            ),
-          );
+          _getEffectivePassenger(state, currentRide);
+
           return;
         }
 
@@ -237,7 +208,8 @@ class StartRidePage extends StatelessWidget {
                     // Passenger Info Card
                     InkWell(
                       borderRadius: BorderRadius.circular(16),
-                      onTap: () => _showContactPassengerBottomSheet(context, state),
+                      onTap: () =>
+                          _showContactPassengerBottomSheet(context, state),
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
@@ -549,8 +521,8 @@ class StartRidePage extends StatelessWidget {
                   ),
                   onPressed: () {
                     context.read<StartRideBloc>().add(
-                          const StartRideNextStepPressed(),
-                        );
+                      const StartRideNextStepPressed(),
+                    );
                   },
                 ),
               ),
@@ -585,8 +557,8 @@ class StartRidePage extends StatelessWidget {
                   _buildCircleBackButton(
                     onTap: () {
                       context.read<StartRideBloc>().add(
-                            const StartRidePreviousStepPressed(),
-                          );
+                        const StartRidePreviousStepPressed(),
+                      );
                     },
                   ),
                   Expanded(
@@ -863,8 +835,8 @@ class StartRidePage extends StatelessWidget {
                           ),
                           onPressed: () {
                             context.read<StartRideBloc>().add(
-                                  const StartRideMessagePassengerPressed(),
-                                );
+                              const StartRideMessagePassengerPressed(),
+                            );
                           },
                         ),
                       ),
@@ -889,8 +861,8 @@ class StartRidePage extends StatelessWidget {
                           ),
                           onPressed: () {
                             context.read<StartRideBloc>().add(
-                                  const StartRideNextStepPressed(),
-                                );
+                              const StartRideNextStepPressed(),
+                            );
                           },
                         ),
                       ),
@@ -991,8 +963,8 @@ class StartRidePage extends StatelessWidget {
                     Navigator.pop(ctx);
                     Clipboard.setData(ClipboardData(text: passenger.phone));
                     context.read<StartRideBloc>().add(
-                          const StartRideCallPassengerPressed(),
-                        );
+                      const StartRideCallPassengerPressed(),
+                    );
                   },
                 ),
                 _buildModalRoundButton(
@@ -1002,8 +974,8 @@ class StartRidePage extends StatelessWidget {
                   onTap: () {
                     Navigator.pop(ctx);
                     context.read<StartRideBloc>().add(
-                          const StartRideMessagePassengerPressed(),
-                        );
+                      const StartRideMessagePassengerPressed(),
+                    );
                   },
                 ),
                 _buildModalRoundButton(
@@ -1013,8 +985,8 @@ class StartRidePage extends StatelessWidget {
                   onTap: () {
                     Navigator.pop(ctx);
                     context.read<StartRideBloc>().add(
-                          const StartRideShareLocationPressed(),
-                        );
+                      const StartRideShareLocationPressed(),
+                    );
                   },
                 ),
               ],
@@ -1074,8 +1046,8 @@ class StartRidePage extends StatelessWidget {
                 child: _buildCircleBackButton(
                   onTap: () {
                     context.read<StartRideBloc>().add(
-                          const StartRidePreviousStepPressed(),
-                        );
+                      const StartRidePreviousStepPressed(),
+                    );
                   },
                 ),
               ),
@@ -1097,9 +1069,7 @@ class StartRidePage extends StatelessWidget {
                         alignment: Alignment.center,
                         children: [
                           Positioned.fill(
-                            child: CustomPaint(
-                              painter: _ConfettiPainter(),
-                            ),
+                            child: CustomPaint(painter: _ConfettiPainter()),
                           ),
                           Container(
                             width: 82,
@@ -1109,7 +1079,9 @@ class StartRidePage extends StatelessWidget {
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF10B981).withOpacity(0.35),
+                                  color: const Color(
+                                    0xFF10B981,
+                                  ).withOpacity(0.35),
                                   blurRadius: 16,
                                   offset: const Offset(0, 6),
                                 ),
@@ -1219,8 +1191,8 @@ class StartRidePage extends StatelessWidget {
                         ),
                         onPressed: () {
                           context.read<StartRideBloc>().add(
-                                const StartRideNextStepPressed(),
-                              );
+                            const StartRideNextStepPressed(),
+                          );
                         },
                         child: const Text(
                           'Start Journey  →',
@@ -1281,8 +1253,8 @@ class StartRidePage extends StatelessWidget {
                   _buildCircleBackButton(
                     onTap: () {
                       context.read<StartRideBloc>().add(
-                            const StartRidePreviousStepPressed(),
-                          );
+                        const StartRidePreviousStepPressed(),
+                      );
                     },
                   ),
                   const Spacer(),
@@ -1301,11 +1273,7 @@ class StartRidePage extends StatelessWidget {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.circle,
-                          size: 9,
-                          color: Color(0xFF10B981),
-                        ),
+                        Icon(Icons.circle, size: 9, color: Color(0xFF10B981)),
                         SizedBox(width: 6),
                         Text(
                           'In Journey',
@@ -1448,8 +1416,8 @@ class StartRidePage extends StatelessWidget {
                         ),
                         onPressed: () {
                           context.read<StartRideBloc>().add(
-                                const StartRideNextStepPressed(),
-                              );
+                            const StartRideNextStepPressed(),
+                          );
                         },
                       ),
                     ],
@@ -1540,7 +1508,10 @@ class StartRidePage extends StatelessWidget {
   // 6. RIDE IN PROGRESS SCENIC HIGHWAY SCREEN (Screen 6)
   // ═══════════════════════════════════════════════════════════════════════════
 
-  Widget _buildRideInProgressScreen(BuildContext context, StartRideState state) {
+  Widget _buildRideInProgressScreen(
+    BuildContext context,
+    StartRideState state,
+  ) {
     final currentRide = state.ride ?? ride;
     final passenger = _getEffectivePassenger(state, currentRide);
 
@@ -1559,8 +1530,8 @@ class StartRidePage extends StatelessWidget {
                     iconColor: Colors.white,
                     onTap: () {
                       context.read<StartRideBloc>().add(
-                            const StartRidePreviousStepPressed(),
-                          );
+                        const StartRidePreviousStepPressed(),
+                      );
                     },
                   ),
                   const Spacer(),
@@ -1711,10 +1682,8 @@ class StartRidePage extends StatelessWidget {
                         ),
                         onPressed: () {
                           context.read<StartRideBloc>().add(
-                                const StartRideStepSet(
-                                  StartRideStep.startJourney,
-                                ),
-                              );
+                            const StartRideStepSet(StartRideStep.startJourney),
+                          );
                         },
                       ),
                     ],
@@ -1875,10 +1844,7 @@ class StartRidePage extends StatelessWidget {
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => Container(
             color: const Color(0xFFEDE8FF),
-            child: const Icon(
-              Icons.person_rounded,
-              color: Color(0xFF5D24F7),
-            ),
+            child: const Icon(Icons.person_rounded, color: Color(0xFF5D24F7)),
           ),
         ),
       ),

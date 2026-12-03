@@ -8,8 +8,10 @@ import '../../domain/entities/accepted_booking_entity.dart';
 import '../../domain/entities/my_publish_ride_details_entity.dart';
 import '../../domain/entities/rejected_booking_entity.dart';
 import '../../domain/usecases/accept_booking_usecase.dart';
+import '../../domain/usecases/complete_ride_usecase.dart';
 import '../../domain/usecases/get_my_publish_ride_details_usecase.dart';
 import '../../domain/usecases/reject_booking_usecase.dart';
+import '../../domain/usecases/start_ride_usecase.dart';
 import '../../domain/usecases/verify_pickup_otp_usecase.dart';
 
 abstract class MyPublishRideDetailsEvent extends Equatable {
@@ -83,6 +85,26 @@ class MyPublishRideDetailsVerifyOtpRequested
   List<Object?> get props => [rideId, bookingId, otp];
 }
 
+class MyPublishRideDetailsStartRideRequested
+    extends MyPublishRideDetailsEvent {
+  final String rideId;
+
+  const MyPublishRideDetailsStartRideRequested(this.rideId);
+
+  @override
+  List<Object?> get props => [rideId];
+}
+
+class MyPublishRideDetailsCompleteRideRequested
+    extends MyPublishRideDetailsEvent {
+  final String rideId;
+
+  const MyPublishRideDetailsCompleteRideRequested(this.rideId);
+
+  @override
+  List<Object?> get props => [rideId];
+}
+
 abstract class MyPublishRideDetailsState extends Equatable {
   const MyPublishRideDetailsState();
 
@@ -101,12 +123,20 @@ class MyPublishRideDetailsLoading extends MyPublishRideDetailsState {
 class MyPublishRideDetailsLoaded extends MyPublishRideDetailsState {
   final MyPublishRideDetailsEntity details;
   final String? processingBookingId;
+  final bool isStartingRide;
+  final bool rideStarted;
+  final bool isCompletingRide;
+  final bool rideCompleted;
   final String? feedbackMessage;
   final bool isErrorFeedback;
 
   const MyPublishRideDetailsLoaded(
     this.details, {
     this.processingBookingId,
+    this.isStartingRide = false,
+    this.rideStarted = false,
+    this.isCompletingRide = false,
+    this.rideCompleted = false,
     this.feedbackMessage,
     this.isErrorFeedback = false,
   });
@@ -115,6 +145,10 @@ class MyPublishRideDetailsLoaded extends MyPublishRideDetailsState {
   List<Object?> get props => [
     details,
     processingBookingId,
+    isStartingRide,
+    rideStarted,
+    isCompletingRide,
+    rideCompleted,
     feedbackMessage,
     isErrorFeedback,
   ];
@@ -122,6 +156,10 @@ class MyPublishRideDetailsLoaded extends MyPublishRideDetailsState {
   MyPublishRideDetailsLoaded copyWith({
     MyPublishRideDetailsEntity? details,
     String? processingBookingId,
+    bool? isStartingRide,
+    bool? rideStarted,
+    bool? isCompletingRide,
+    bool? rideCompleted,
     String? feedbackMessage,
     bool? isErrorFeedback,
     bool clearProcessing = false,
@@ -131,6 +169,10 @@ class MyPublishRideDetailsLoaded extends MyPublishRideDetailsState {
       processingBookingId: clearProcessing
           ? null
           : (processingBookingId ?? this.processingBookingId),
+      isStartingRide: isStartingRide ?? this.isStartingRide,
+      rideStarted: rideStarted ?? this.rideStarted,
+      isCompletingRide: isCompletingRide ?? this.isCompletingRide,
+      rideCompleted: rideCompleted ?? this.rideCompleted,
       feedbackMessage: feedbackMessage,
       isErrorFeedback: isErrorFeedback ?? false,
     );
@@ -152,6 +194,8 @@ class MyPublishRideDetailsBloc
   final AcceptBookingUseCase? acceptBooking;
   final RejectBookingUseCase? rejectBooking;
   final VerifyPickupOtpUseCase? verifyPickupOtp;
+  final StartRideUseCase? startRide;
+  final CompleteRideUseCase? completeRide;
   final Set<String> _verifiedOtpBookingIds = <String>{};
 
   MyPublishRideDetailsBloc({
@@ -159,12 +203,16 @@ class MyPublishRideDetailsBloc
     this.acceptBooking,
     this.rejectBooking,
     this.verifyPickupOtp,
+    this.startRide,
+    this.completeRide,
   }) : super(const MyPublishRideDetailsInitial()) {
     on<MyPublishRideDetailsFetchRequested>(_onFetch);
     on<MyPublishRideDetailsRefreshRequested>(_onRefresh);
     on<MyPublishRideDetailsAcceptBookingRequested>(_onAcceptBooking);
     on<MyPublishRideDetailsRejectBookingRequested>(_onRejectBooking);
     on<MyPublishRideDetailsVerifyOtpRequested>(_onVerifyOtp);
+    on<MyPublishRideDetailsStartRideRequested>(_onStartRide);
+    on<MyPublishRideDetailsCompleteRideRequested>(_onCompleteRide);
   }
 
   Future<void> _onFetch(
@@ -415,6 +463,84 @@ class MyPublishRideDetailsBloc
         emit(
           (state as MyPublishRideDetailsLoaded).copyWith(
             clearProcessing: true,
+            feedbackMessage: errorMsg,
+            isErrorFeedback: true,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _onStartRide(
+    MyPublishRideDetailsStartRideRequested event,
+    Emitter<MyPublishRideDetailsState> emit,
+  ) async {
+    final current = state;
+    if (current is! MyPublishRideDetailsLoaded || current.isStartingRide) {
+      return;
+    }
+    emit(current.copyWith(isStartingRide: true));
+    try {
+      final useCase =
+          startRide ?? StartRideUseCase(MyPublishRideDetailsRepositoryImpl());
+      final message = await useCase(event.rideId);
+
+      if (state is MyPublishRideDetailsLoaded) {
+        final loaded = state as MyPublishRideDetailsLoaded;
+        emit(
+          loaded.copyWith(
+            isStartingRide: false,
+            rideStarted: true,
+            feedbackMessage: message,
+            isErrorFeedback: false,
+          ),
+        );
+      }
+    } catch (e) {
+      final errorMsg = e.toString().replaceAll('Exception: ', '');
+      if (state is MyPublishRideDetailsLoaded) {
+        emit(
+          (state as MyPublishRideDetailsLoaded).copyWith(
+            isStartingRide: false,
+            feedbackMessage: errorMsg,
+            isErrorFeedback: true,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _onCompleteRide(
+    MyPublishRideDetailsCompleteRideRequested event,
+    Emitter<MyPublishRideDetailsState> emit,
+  ) async {
+    final current = state;
+    if (current is! MyPublishRideDetailsLoaded || current.isCompletingRide) {
+      return;
+    }
+    emit(current.copyWith(isCompletingRide: true));
+    try {
+      final useCase = completeRide ??
+          CompleteRideUseCase(MyPublishRideDetailsRepositoryImpl());
+      final message = await useCase(event.rideId);
+
+      if (state is MyPublishRideDetailsLoaded) {
+        final loaded = state as MyPublishRideDetailsLoaded;
+        emit(
+          loaded.copyWith(
+            isCompletingRide: false,
+            rideCompleted: true,
+            feedbackMessage: message,
+            isErrorFeedback: false,
+          ),
+        );
+      }
+    } catch (e) {
+      final errorMsg = e.toString().replaceAll('Exception: ', '');
+      if (state is MyPublishRideDetailsLoaded) {
+        emit(
+          (state as MyPublishRideDetailsLoaded).copyWith(
+            isCompletingRide: false,
             feedbackMessage: errorMsg,
             isErrorFeedback: true,
           ),

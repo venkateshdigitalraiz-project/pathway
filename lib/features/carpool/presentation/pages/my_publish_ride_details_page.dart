@@ -7,15 +7,15 @@ import '../../data/datasources/carpool_mock_data_source.dart';
 import '../../data/repositories/carpool_repository_impl.dart';
 import '../../data/repositories/my_publish_ride_details_repository_impl.dart';
 import '../../domain/entities/carpool_entities.dart';
-import '../../domain/entities/carpool_stopover_entity.dart';
 import '../../domain/entities/my_publish_ride_details_entity.dart';
 import '../../domain/usecases/accept_booking_usecase.dart';
+import '../../domain/usecases/complete_ride_usecase.dart';
 import '../../domain/usecases/get_my_publish_ride_details_usecase.dart';
 import '../../domain/usecases/reject_booking_usecase.dart';
-import '../../domain/usecases/verify_pickup_otp_usecase.dart';
+import '../../domain/usecases/start_ride_usecase.dart';
 import '../bloc/my_publish_ride_details_bloc.dart';
 import '../widgets/carpool_chat_detail_page.dart';
-import 'carpool_shell_page.dart';
+import '../widgets/carpool_review_passengers_bottom_sheet.dart';
 
 /// Screen displaying the full details of a published ride for the driver.
 /// Clean Architecture implementation powered by [MyPublishRideDetailsBloc].
@@ -41,6 +41,12 @@ class MyPublishRideDetailsPage extends StatelessWidget {
         ),
         rejectBooking: RejectBookingUseCase(
           CarpoolRepositoryImpl(CarpoolMockDataSource()),
+        ),
+        startRide: StartRideUseCase(
+          MyPublishRideDetailsRepositoryImpl(),
+        ),
+        completeRide: CompleteRideUseCase(
+          MyPublishRideDetailsRepositoryImpl(),
         ),
         // verifyPickupOtp: VerifyPickupOtpUseCase(
         //   MyPublishRideDetailsRepositoryImpl(),
@@ -1780,20 +1786,20 @@ class _MyPublishRideDetailsView extends StatelessWidget {
     BuildContext context,
     MyPublishRideDetailsEntity ride,
   ) {
-    return const _StartRideActionButton();
+    return _StartRideActionButton(ride: ride);
   }
 }
 
 class _StartRideActionButton extends StatefulWidget {
-  const _StartRideActionButton();
+  final MyPublishRideDetailsEntity ride;
+
+  const _StartRideActionButton({required this.ride});
 
   @override
   State<_StartRideActionButton> createState() => _StartRideActionButtonState();
 }
 
 class _StartRideActionButtonState extends State<_StartRideActionButton> {
-  bool _rideStarted = false;
-
   void _showSuccessSnack(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -1825,74 +1831,128 @@ class _StartRideActionButtonState extends State<_StartRideActionButton> {
       );
   }
 
+  void _openReviewSheet() {
+    final passengers = widget.ride.bookings
+        .where((b) => !b.isCancelled)
+        .toList();
+    CarpoolReviewPassengersBottomSheet.show(
+      context,
+      ride: widget.ride,
+      passengers: passengers.isNotEmpty ? passengers : widget.ride.bookings,
+      onReviewSubmitted: (passengerName, score) {
+        if (!mounted) return;
+        final name = passengerName.trim().isNotEmpty
+            ? passengerName.trim()
+            : 'Passenger';
+        _showSuccessSnack('Review submitted for $name • Score: $score/5');
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      height: 52,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: _rideStarted
-              ? const [Color(0xFF059669), Color(0xFF10B981)]
-              : const [Color(0xFF5025D1), Color(0xFF6366F1)],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: (_rideStarted
-                    ? const Color(0xFF10B981)
-                    : const Color(0xFF5025D1))
-                .withOpacity(0.35),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ElevatedButton(
-        onPressed: () {
-          if (!_rideStarted) {
-            setState(() => _rideStarted = true);
-            _showSuccessSnack('Ride started successfully!');
-          } else {
-            _showSuccessSnack('Ride successfully done!');
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(
-                builder: (_) => const CarpoolShellPage(initialIndex: 0),
-              ),
-              (route) => route.isFirst,
-            );
-          }
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
+    return BlocConsumer<MyPublishRideDetailsBloc, MyPublishRideDetailsState>(
+      listenWhen: (previous, current) =>
+          previous is MyPublishRideDetailsLoaded &&
+          current is MyPublishRideDetailsLoaded &&
+          !previous.rideCompleted &&
+          current.rideCompleted,
+      listener: (context, state) {
+        _openReviewSheet();
+      },
+      builder: (context, state) {
+        final bool isStarting =
+            state is MyPublishRideDetailsLoaded && state.isStartingRide;
+        final bool isCompleting =
+            state is MyPublishRideDetailsLoaded && state.isCompletingRide;
+        final bool isBusy = isStarting || isCompleting;
+        final bool rideStarted =
+            state is MyPublishRideDetailsLoaded && state.rideStarted;
+        final bool rideCompleted =
+            state is MyPublishRideDetailsLoaded && state.rideCompleted;
+
+        return Container(
+          width: double.infinity,
+          height: 52,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: rideStarted
+                  ? const [Color(0xFF059669), Color(0xFF10B981)]
+                  : const [Color(0xFF5025D1), Color(0xFF6366F1)],
+            ),
             borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color:
+                    (rideStarted
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFF5025D1))
+                        .withOpacity(0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              _rideStarted
-                  ? Icons.check_circle_rounded
-                  : Icons.navigation_rounded,
-              color: Colors.white,
-              size: 20,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              _rideStarted ? 'Completed Ride' : 'Start Ride',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                fontSize: 15,
-                letterSpacing: 0.2,
+          child: ElevatedButton(
+            onPressed: isBusy
+                ? null
+                : () {
+                    if (!rideStarted) {
+                      context.read<MyPublishRideDetailsBloc>().add(
+                        MyPublishRideDetailsStartRideRequested(widget.ride.id),
+                      );
+                    } else if (!rideCompleted) {
+                      context.read<MyPublishRideDetailsBloc>().add(
+                        MyPublishRideDetailsCompleteRideRequested(
+                          widget.ride.id,
+                        ),
+                      );
+                    } else {
+                      _openReviewSheet();
+                    }
+                  },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              disabledBackgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
               ),
             ),
-          ],
-        ),
-      ),
+            child: isBusy
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: Colors.white,
+                    ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        rideStarted
+                            ? Icons.check_circle_rounded
+                            : Icons.navigation_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        rideStarted ? 'Completed Ride' : 'Start Ride',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        );
+      },
     );
   }
 }

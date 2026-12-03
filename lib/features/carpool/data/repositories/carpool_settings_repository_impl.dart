@@ -19,7 +19,7 @@ class CarpoolSettingsRepositoryImpl implements CarpoolSettingsRepository {
   }) async {
     // 1. If not forcing refresh, check if local storage already has non-default settings
     if (!forceRefresh) {
-      final cached = localDataSource.getSettings();
+      localDataSource.getSettings();
       // If we already loaded cached settings from shared_preferences, we can use them
       // but still fetch in the background or attempt network fetch
     }
@@ -31,7 +31,9 @@ class CarpoolSettingsRepositoryImpl implements CarpoolSettingsRepository {
       await localDataSource.saveSettings(remoteSettings);
       return remoteSettings;
     } catch (e) {
-      debugPrint('[CarpoolSettingsRepositoryImpl] Remote fetch failed ($e). Using cached.');
+      debugPrint(
+        '[CarpoolSettingsRepositoryImpl] Remote fetch failed ($e). Using cached.',
+      );
       // 4. Return cached settings on network error
       return localDataSource.getSettings();
     }

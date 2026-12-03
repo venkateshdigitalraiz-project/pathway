@@ -127,7 +127,6 @@ class _BlaBlaLocationPickerViewState extends State<_BlaBlaLocationPickerView> {
       GlobalKey<RealGoogleMapPickerState>();
   GoogleMapController? _mapController;
   Timer? _debounceTimer;
-  LatLng? _currentCenter;
 
   @override
   void initState() {
@@ -209,34 +208,6 @@ class _BlaBlaLocationPickerViewState extends State<_BlaBlaLocationPickerView> {
         CameraPosition(target: LatLng(lat, lng), zoom: zoom),
       ),
     );
-  }
-
-  void _fitRouteBounds(LatLng pickup, LatLng dropoff) {
-    _mapKey.currentState?.fitBounds([
-      (lat: pickup.latitude, lng: pickup.longitude),
-      (lat: dropoff.latitude, lng: dropoff.longitude),
-    ]);
-    if ((pickup.latitude - dropoff.latitude).abs() < 0.001 &&
-        (pickup.longitude - dropoff.longitude).abs() < 0.001) {
-      _animateMapCamera(pickup.latitude, pickup.longitude, 14.5);
-      return;
-    }
-
-    final southwest = LatLng(
-      pickup.latitude < dropoff.latitude ? pickup.latitude : dropoff.latitude,
-      pickup.longitude < dropoff.longitude
-          ? pickup.longitude
-          : dropoff.longitude,
-    );
-    final northeast = LatLng(
-      pickup.latitude > dropoff.latitude ? pickup.latitude : dropoff.latitude,
-      pickup.longitude > dropoff.longitude
-          ? pickup.longitude
-          : dropoff.longitude,
-    );
-
-    final bounds = LatLngBounds(southwest: southwest, northeast: northeast);
-    _mapController?.animateCamera(CameraUpdate.newLatLngBounds(bounds, 65.0));
   }
 
   void _navigateToWhereIsTheRoute(
@@ -762,9 +733,7 @@ class _BlaBlaLocationPickerViewState extends State<_BlaBlaLocationPickerView> {
       showCenterPin: false,
       showControls: true,
       showGoogleWatermark: false,
-      onCameraMove: (lat, lng) {
-        _currentCenter = LatLng(lat, lng);
-      },
+      onCameraMove: (lat, lng) {},
       onCameraIdle: (lat, lng) {
         context.read<CarpoolLocationPickerBloc>().add(
           CarpoolLocationPickerCameraMoved(lat: lat, lng: lng),

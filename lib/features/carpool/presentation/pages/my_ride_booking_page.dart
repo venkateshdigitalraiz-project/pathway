@@ -7,6 +7,7 @@ import '../../data/repositories/my_ride_booking_repository_impl.dart';
 import '../../domain/entities/rider_booking_entity.dart';
 import '../../domain/usecases/cancel_my_ride_booking_usecase.dart';
 import '../../domain/usecases/get_my_ride_bookings_usecase.dart';
+import '../../domain/usecases/rate_ride_usecase.dart';
 import '../../data/datasources/carpool_settings_local_data_source.dart';
 import '../../domain/entities/carpool_entities.dart';
 import '../../domain/entities/carpool_settings_entity.dart';
@@ -31,6 +32,7 @@ class MyRideBookingPage extends StatelessWidget {
       create: (_) => MyRideBookingBloc(
         getMyBookings: GetMyRideBookingsUseCase(repo),
         cancelBooking: CancelMyRideBookingUseCase(repo),
+        rateRide: RateRideUseCase(repo),
       )..add(const MyRideBookingStarted()),
       child: const _MyRideBookingView(),
     );
@@ -670,6 +672,67 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
                         ),
                       ],
                     ),
+                    if ((booking.distanceKm != null &&
+                            booking.distanceKm! > 0) ||
+                        (booking.rideDuration != null &&
+                            booking.rideDuration!.isNotEmpty) ||
+                        (booking.rideStatus?.toLowerCase() ==
+                            'in_progress')) ...[
+                      const SizedBox(height: 10),
+                      const Divider(height: 1, color: Color(0xFFEDE8FF)),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          if ((booking.distanceKm != null &&
+                                  booking.distanceKm! > 0) ||
+                              (booking.rideDuration != null &&
+                                  booking.rideDuration!.isNotEmpty)) ...[
+                            const Icon(
+                              Icons.route_rounded,
+                              size: 14,
+                              color: Color(0xFF6B658C),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              [
+                                if (booking.distanceKm != null &&
+                                    booking.distanceKm! > 0)
+                                  '${booking.distanceKm!.toStringAsFixed(0)} km',
+                                if (booking.rideDuration != null &&
+                                    booking.rideDuration!.isNotEmpty)
+                                  booking.rideDuration!,
+                              ].join(' • '),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF6B658C),
+                              ),
+                            ),
+                          ],
+                          const Spacer(),
+                          if (booking.rideStatus?.toLowerCase() ==
+                              'in_progress')
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEDE8FF),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'Ride In Progress',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF5D24F7),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1000,48 +1063,114 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
                   (booking.status == RiderBookingStatus.accepted ||
                       booking.status == RiderBookingStatus.confirmed)) ...[
                 const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEDE8FF),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                Builder(
+                  builder: (_) {
+                    final isVerified =
+                        booking.otpVerified || booking.boardedAt != null;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isVerified
+                            ? const Color(0xFFECFDF5)
+                            : const Color(0xFFEDE8FF),
+                        borderRadius: BorderRadius.circular(12),
+                        border: isVerified
+                            ? Border.all(color: const Color(0xFFA7F3D0))
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Start Trip OTP Code',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF5D24F7),
-                            ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  if (isVerified) ...[
+                                    const Icon(
+                                      Icons.verified_rounded,
+                                      size: 14,
+                                      color: Color(0xFF059669),
+                                    ),
+                                    const SizedBox(width: 5),
+                                  ],
+                                  Text(
+                                    isVerified
+                                        ? 'Pickup OTP Verified'
+                                        : 'Start Trip OTP Code',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: isVerified
+                                          ? const Color(0xFF059669)
+                                          : const Color(0xFF5D24F7),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                isVerified
+                                    ? 'Passenger boarded'
+                                    : 'Share with driver at boarding',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: isVerified
+                                      ? const Color(0xFF047857)
+                                      : const Color(0xFF6B658C),
+                                ),
+                              ),
+                            ],
                           ),
                           Text(
-                            'Share with driver at boarding',
+                            booking.displayOtp!,
                             style: TextStyle(
-                              fontSize: 10.5,
-                              color: Color(0xFF6B658C),
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 2,
+                              color: isVerified
+                                  ? const Color(0xFF065F46)
+                                  : const Color(0xFF140D43),
                             ),
                           ),
                         ],
                       ),
-                      Text(
-                        booking.displayOtp!,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 2,
-                          color: Color(0xFF140D43),
-                        ),
-                      ),
-                    ],
+                    );
+                  },
+                ),
+              ],
+
+              if (booking.status == RiderBookingStatus.cancelled &&
+                  ((booking.cancellationReason != null &&
+                          booking.cancellationReason!.isNotEmpty) ||
+                      booking.refundAmount > 0)) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFFECACA)),
+                  ),
+                  child: Text(
+                    [
+                      if (booking.cancellationReason != null &&
+                          booking.cancellationReason!.isNotEmpty)
+                        'Reason: ${booking.cancellationReason}',
+                      if (booking.refundAmount > 0)
+                        'Refund: ${CarpoolFormatters.rupee(booking.refundAmount)} (${booking.refundPercentage}%)',
+                    ].join(' • '),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFFB91C1C),
+                    ),
                   ),
                 ),
               ],
@@ -1276,7 +1405,8 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
             listenWhen: (p, c) =>
                 c.message != null &&
                 (p.message != c.message ||
-                    p.cancellingBookingId != c.cancellingBookingId),
+                    p.cancellingBookingId != c.cancellingBookingId ||
+                    p.ratingBookingId != c.ratingBookingId),
             listener: (context, s) {
               if (s.message != null && s.message!.isNotEmpty) {
                 _snack(context, s.message!, isError: s.isError);
@@ -1539,6 +1669,27 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
                                           booking: item,
                                           isCancelling:
                                               s.cancellingBookingId == item.id,
+                                          isRating:
+                                              s.ratingBookingId == item.id,
+                                          isAnyRating:
+                                              s.ratingBookingId != null,
+                                          isRated:
+                                              item.hasRated ||
+                                              s.ratedBookingIds.contains(
+                                                item.id,
+                                              ),
+                                          onRate: (score, review) {
+                                            context
+                                                .read<MyRideBookingBloc>()
+                                                .add(
+                                                  MyRideBookingRateRequested(
+                                                    rideId: item.rideId,
+                                                    bookingId: item.id,
+                                                    score: score,
+                                                    review: review,
+                                                  ),
+                                                );
+                                          },
                                           onCancel: () =>
                                               _confirmCancel(context, item),
                                           onTap: () => _showBookingDetailsSheet(
@@ -1750,12 +1901,20 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
 class _MyRideBookingItemCard extends StatelessWidget {
   final RiderBookingEntity booking;
   final bool isCancelling;
+  final bool isRating;
+  final bool isAnyRating;
+  final bool isRated;
+  final void Function(int score, String review) onRate;
   final VoidCallback onCancel;
   final VoidCallback onTap;
 
   const _MyRideBookingItemCard({
     required this.booking,
     required this.isCancelling,
+    required this.isRating,
+    required this.isAnyRating,
+    required this.isRated,
+    required this.onRate,
     required this.onCancel,
     required this.onTap,
   });
@@ -2245,6 +2404,20 @@ class _MyRideBookingItemCard extends StatelessWidget {
                       ),
                   ],
                 ),
+                if (booking.status == RiderBookingStatus.completed ||
+                    booking.rideStatus?.toLowerCase() == 'completed') ...[
+                  const SizedBox(height: 12),
+                  const Divider(height: 1, color: Color(0xFFEDE8FF)),
+                  const SizedBox(height: 12),
+                  _InlineCompletedReviewSection(
+                    key: ValueKey('completed_review_${booking.id}'),
+                    booking: booking,
+                    isSubmitting: isRating,
+                    isAnySubmitting: isAnyRating,
+                    isRated: isRated,
+                    onSubmit: onRate,
+                  ),
+                ],
               ],
             ),
           ),
@@ -2422,6 +2595,411 @@ class CarpoolCancellationGuaranteeCard extends StatelessWidget {
                 letterSpacing: -0.1,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Inline review widget shown inside [_MyRideBookingItemCard] when the ride/booking
+/// status is `completed`, matching the attached review card UI design.
+class _InlineCompletedReviewSection extends StatefulWidget {
+  final RiderBookingEntity booking;
+  final bool isSubmitting;
+  final bool isAnySubmitting;
+  final bool isRated;
+  final void Function(int score, String review) onSubmit;
+
+  const _InlineCompletedReviewSection({
+    super.key,
+    required this.booking,
+    required this.isSubmitting,
+    required this.isAnySubmitting,
+    required this.isRated,
+    required this.onSubmit,
+  });
+
+  @override
+  State<_InlineCompletedReviewSection> createState() =>
+      _InlineCompletedReviewSectionState();
+}
+
+class _InlineCompletedReviewSectionState
+    extends State<_InlineCompletedReviewSection> {
+  static const List<String> _likeTags = [
+    'Safe driving',
+    'Friendly',
+    'On time',
+    'Clean car',
+  ];
+
+  final TextEditingController _controller = TextEditingController();
+  final Set<String> _selectedTags = <String>{};
+  int _rating = 5;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _handleSubmit() {
+    FocusScope.of(context).unfocus();
+    widget.onSubmit(_rating, _controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.isRated ||
+        (widget.booking.hasRated && widget.booking.myRating != null)) {
+      final int displayScore = (widget.booking.myRating?.score ?? 0) > 0
+          ? widget.booking.myRating!.score
+          : _rating;
+      final String displayReview =
+          (widget.booking.myRating?.review != null &&
+              widget.booking.myRating!.review!.trim().isNotEmpty)
+          ? widget.booking.myRating!.review!.trim()
+          : _controller.text.trim();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Container(
+          //   width: double.infinity,
+          //   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          //   decoration: BoxDecoration(
+          //     color: const Color(0xFFECFDF5),
+          //     borderRadius: BorderRadius.circular(12),
+          //     border: Border.all(color: const Color(0xFFA7F3D0)),
+          //   ),
+          //   child: Row(
+          //     children: [
+          //       const Icon(
+          //         Icons.check_circle_rounded,
+          //         size: 18,
+          //         color: Color(0xFF059669),
+          //       ),
+          //       const SizedBox(width: 8),
+          //       Expanded(
+          //         child: Text(
+          //           displayReview.isNotEmpty
+          //               ? 'Reviewed ($displayScore/5) • "$displayReview"'
+          //               : 'Review submitted • Rating: $displayScore/5',
+          //           style: const TextStyle(
+          //             fontSize: 12.5,
+          //             fontWeight: FontWeight.w700,
+          //             color: Color(0xFF065F46),
+          //           ),
+          //           maxLines: 2,
+          //           overflow: TextOverflow.ellipsis,
+          //         ),
+          //       ),
+          //     ],
+          //   ),
+          // ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF9F8FE),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFEDE8FF)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Your Rating',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1F1644),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFFFDE68A)),
+                      ),
+                      child: Text(
+                        '$displayScore/5',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFD97706),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: List.generate(5, (index) {
+                    final filled = index < displayScore;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Icon(
+                        filled
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        size: 26,
+                        color: filled
+                            ? const Color(0xFFFBBF24)
+                            : const Color(0xFFC4B5FD),
+                      ),
+                    );
+                  }),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9F8FE),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFEDE8FF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 1. Header + Rating Badge
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Rate your ride',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF140D43),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFBEB),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFFDE68A)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.star_rounded,
+                      size: 13,
+                      color: Color(0xFFF59E0B),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '$_rating/5',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFB45309),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          // 2. Interactive 5-Star Rating Row
+          Row(
+            children: List.generate(5, (index) {
+              final filled = index < _rating;
+              return GestureDetector(
+                onTap: () => setState(() => _rating = index + 1),
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Icon(
+                    filled ? Icons.star_rounded : Icons.star_outline_rounded,
+                    size: 28,
+                    color: filled
+                        ? const Color(0xFFFBBF24)
+                        : const Color(0xFFC4B5FD),
+                  ),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 10),
+
+          // 3. What did you like? (Multi-select per card)
+          const Text(
+            'What did you like?',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF140D43),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: _likeTags.map((tag) {
+              final isSelected = _selectedTags.contains(tag);
+              return GestureDetector(
+                onTap: widget.isAnySubmitting
+                    ? null
+                    : () {
+                        setState(() {
+                          if (isSelected) {
+                            _selectedTags.remove(tag);
+                          } else {
+                            _selectedTags.add(tag);
+                          }
+                        });
+                      },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected ? const Color(0xFFEDE8FF) : Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: isSelected
+                          ? const Color(0xFF5D24F7)
+                          : const Color(0xFFDDD6FE),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isSelected) ...[
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          size: 14,
+                          color: Color(0xFF5D24F7),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(
+                        tag,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected
+                              ? const Color(0xFF4C1CDD)
+                              : const Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 10),
+
+          // 3. Single-Line Review Input + Submit Button
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 42,
+                  child: TextField(
+                    controller: _controller,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF140D43),
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Write your review here...',
+                      hintStyle: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF8B85A8),
+                      ),
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(
+                          color: Color(0xFFDDD6FE),
+                          width: 1.1,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(
+                          color: Color(0xFF5D24F7),
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                height: 42,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF5D24F7), Color(0xFF7C3AED)],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF5D24F7).withOpacity(0.24),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: ElevatedButton(
+                  onPressed: widget.isAnySubmitting ? null : _handleSubmit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    disabledBackgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: widget.isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Submit',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
