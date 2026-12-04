@@ -91,6 +91,11 @@ class CarpoolRideModel extends CarpoolRideEntity {
     super.tollType,
     super.tollRoute,
     super.stopovers,
+    super.rawStatus,
+    super.totalSeats,
+    super.ratedPassengersCount = 0,
+    super.pendingRatingsCount = 0,
+    super.allPassengersRated = false,
   });
 
   /// Extracts place name, city name, and full address from various formats:
@@ -260,14 +265,21 @@ class CarpoolRideModel extends CarpoolRideEntity {
     final pricePerSeat = (json['pricePerSeat'] as num?)?.toInt() ??
         (json['price'] as num?)?.toInt() ??
         100;
+    final originMap = json['origin'] is Map ? json['origin'] as Map : null;
+    final destMap =
+        json['destination'] is Map ? json['destination'] as Map : null;
     final oLat = (json['originLat'] as num?)?.toDouble() ??
-        (json['originCoordinates']?['lat'] as num?)?.toDouble();
+        (json['originCoordinates']?['lat'] as num?)?.toDouble() ??
+        (originMap?['lat'] as num?)?.toDouble();
     final oLng = (json['originLng'] as num?)?.toDouble() ??
-        (json['originCoordinates']?['lng'] as num?)?.toDouble();
+        (json['originCoordinates']?['lng'] as num?)?.toDouble() ??
+        (originMap?['lng'] as num?)?.toDouble();
     final dLat = (json['destinationLat'] as num?)?.toDouble() ??
-        (json['destinationCoordinates']?['lat'] as num?)?.toDouble();
+        (json['destinationCoordinates']?['lat'] as num?)?.toDouble() ??
+        (destMap?['lat'] as num?)?.toDouble();
     final dLng = (json['destinationLng'] as num?)?.toDouble() ??
-        (json['destinationCoordinates']?['lng'] as num?)?.toDouble();
+        (json['destinationCoordinates']?['lng'] as num?)?.toDouble() ??
+        (destMap?['lng'] as num?)?.toDouble();
 
     final totalDist = (json['totalDistance'] as num?)?.toDouble() ??
         (json['distanceKm'] as num?)?.toDouble() ??
@@ -286,7 +298,16 @@ class CarpoolRideModel extends CarpoolRideEntity {
           toLat: dLat,
           toLng: dLng,
         );
-    final totalBookings = (json['totalBookings'] as num?)?.toInt() ?? 0;
+    final totalBookings = (json['totalBookingsCount'] as num?)?.toInt() ??
+        (json['totalBookings'] as num?)?.toInt() ??
+        0;
+    final totalSeats = (json['totalSeats'] as num?)?.toInt();
+    final ratedPassengersCount =
+        (json['ratedPassengersCount'] as num?)?.toInt() ?? 0;
+    final pendingRatingsCount =
+        (json['pendingRatingsCount'] as num?)?.toInt() ?? 0;
+    final allPassengersRated = json['allPassengersRated'] == true;
+    final rawStatus = json['status']?.toString().trim();
 
     // 5. Vehicle
     final vehicleModel = json['vehicleModel']?.toString();
@@ -300,7 +321,7 @@ class CarpoolRideModel extends CarpoolRideEntity {
 
     // 6. Status
     CarpoolRideStatus status = CarpoolRideStatus.upcoming;
-    final statusStr = json['status']?.toString().toLowerCase();
+    final statusStr = json['status']?.toString().trim().toLowerCase();
     if (statusStr != null) {
       if (statusStr == 'completed') {
         status = CarpoolRideStatus.completed;
@@ -390,6 +411,11 @@ class CarpoolRideModel extends CarpoolRideEntity {
       tollType: tollType,
       tollRoute: tollRoute,
       stopovers: stopoversList,
+      rawStatus: rawStatus,
+      totalSeats: totalSeats,
+      ratedPassengersCount: ratedPassengersCount,
+      pendingRatingsCount: pendingRatingsCount,
+      allPassengersRated: allPassengersRated,
     );
   }
 
@@ -435,6 +461,11 @@ class CarpoolRideModel extends CarpoolRideEntity {
     String? tollType,
     Map<String, dynamic>? tollRoute,
     List<Map<String, dynamic>>? stopovers,
+    String? rawStatus,
+    int? totalSeats,
+    int? ratedPassengersCount,
+    int? pendingRatingsCount,
+    bool? allPassengersRated,
   }) =>
       CarpoolRideModel(
         id: id,
@@ -464,6 +495,11 @@ class CarpoolRideModel extends CarpoolRideEntity {
         tollType: tollType ?? this.tollType,
         tollRoute: tollRoute ?? this.tollRoute,
         stopovers: stopovers ?? this.stopovers,
+        rawStatus: rawStatus ?? this.rawStatus,
+        totalSeats: totalSeats ?? this.totalSeats,
+        ratedPassengersCount: ratedPassengersCount ?? this.ratedPassengersCount,
+        pendingRatingsCount: pendingRatingsCount ?? this.pendingRatingsCount,
+        allPassengersRated: allPassengersRated ?? this.allPassengersRated,
       );
 }
 

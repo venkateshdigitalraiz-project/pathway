@@ -42,12 +42,8 @@ class MyPublishRideDetailsPage extends StatelessWidget {
         rejectBooking: RejectBookingUseCase(
           CarpoolRepositoryImpl(CarpoolMockDataSource()),
         ),
-        startRide: StartRideUseCase(
-          MyPublishRideDetailsRepositoryImpl(),
-        ),
-        completeRide: CompleteRideUseCase(
-          MyPublishRideDetailsRepositoryImpl(),
-        ),
+        startRide: StartRideUseCase(MyPublishRideDetailsRepositoryImpl()),
+        completeRide: CompleteRideUseCase(MyPublishRideDetailsRepositoryImpl()),
         // verifyPickupOtp: VerifyPickupOtpUseCase(
         //   MyPublishRideDetailsRepositoryImpl(),
         // ),
@@ -1044,9 +1040,13 @@ class _MyPublishRideDetailsView extends StatelessWidget {
         passenger.passengerAvatar!.trim().isNotEmpty;
     final bool isPaid = passenger.paymentStatus.toLowerCase() == 'paid';
     final String statusLower = passenger.bookingStatus.trim().toLowerCase();
+    final bool isRideCompleted =
+        ride.status.trim().toLowerCase() == 'completed';
+    final bool isBookingCompleted = statusLower == 'completed';
     final bool isCancelled = passenger.isCancelled;
     final bool isConfirmed = passenger.isConfirmed;
-    final bool showActionButtons = !isConfirmed && !isCancelled;
+    final bool showActionButtons =
+        !isConfirmed && !isCancelled && !isRideCompleted && !isBookingCompleted;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1309,6 +1309,8 @@ class _MyPublishRideDetailsView extends StatelessWidget {
 
           // 4-Digit Pickup OTP Box whenever Chat is shown (confirmed/accepted) and not yet verified
           if (isConfirmed &&
+              !isRideCompleted &&
+              !isBookingCompleted &&
               !passenger.otpVerified &&
               passenger.boardedAt == null) ...[
             const SizedBox(height: 12),
@@ -1331,7 +1333,15 @@ class _MyPublishRideDetailsView extends StatelessWidget {
           const SizedBox(height: 14),
           const Divider(height: 1, color: Color(0xFFF1F5F9)),
           const SizedBox(height: 12),
-          if (showActionButtons)
+          if (isRideCompleted || isBookingCompleted)
+            isCancelled
+                ? _buildStatusBanner(statusLower)
+                : _buildCompletedPassengerReviewSection(
+                    context,
+                    ride: ride,
+                    passenger: passenger,
+                  )
+          else if (showActionButtons)
             Row(
               children: [
                 // Reject Button
@@ -1482,6 +1492,141 @@ class _MyPublishRideDetailsView extends StatelessWidget {
               ],
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCompletedPassengerReviewSection(
+    BuildContext context, {
+    required MyPublishRideDetailsEntity ride,
+    required MyPublishRidePassengerEntity passenger,
+  }) {
+    final int? score =
+        (passenger.myRatingScore != null && passenger.myRatingScore! > 0)
+        ? passenger.myRatingScore
+        : null;
+    final String reviewText = passenger.myRatingReview?.trim() ?? '';
+    final bool hasRated = passenger.hasRated || score != null;
+
+    if (hasRated) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFECFDF5),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFA7F3D0)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 18,
+                  color: Color(0xFF059669),
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Review Submitted',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF065F46),
+                    ),
+                  ),
+                ),
+                if (score != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFFDE68A)),
+                    ),
+                    child: Text(
+                      '$score/5',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFD97706),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (score != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: List.generate(5, (index) {
+                  final filled = index < score;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Icon(
+                      filled ? Icons.star_rounded : Icons.star_outline_rounded,
+                      size: 20,
+                      color: filled
+                          ? const Color(0xFFFBBF24)
+                          : const Color(0xFFA7F3D0),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: double.infinity,
+      height: 44,
+      child: ElevatedButton.icon(
+        onPressed: () {
+          CarpoolReviewPassengersBottomSheet.show(
+            context,
+            ride: ride,
+            passengers: [passenger],
+            onReviewSubmitted: (passengerName, submittedScore) {
+              if (!context.mounted) return;
+              context.read<MyPublishRideDetailsBloc>().add(
+                MyPublishRideDetailsRefreshRequested(ride.id),
+              );
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Review submitted for $passengerName • Score: $submittedScore/5',
+                    ),
+                    backgroundColor: const Color(0xFF10B981),
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                );
+            },
+          );
+        },
+        icon: const Icon(Icons.star_rate_rounded, size: 18),
+        label: const Text(
+          'Rate Passenger',
+          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF5D24F7),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
       ),
     );
   }
@@ -1866,10 +2011,19 @@ class _StartRideActionButtonState extends State<_StartRideActionButton> {
         final bool isCompleting =
             state is MyPublishRideDetailsLoaded && state.isCompletingRide;
         final bool isBusy = isStarting || isCompleting;
+        final String normalizedStatus = widget.ride.status.trim().toLowerCase();
+        final bool isStatusCompleted = normalizedStatus == 'completed';
+        final bool isStatusInProgress = normalizedStatus == 'in_progress';
         final bool rideStarted =
-            state is MyPublishRideDetailsLoaded && state.rideStarted;
+            (state is MyPublishRideDetailsLoaded && state.rideStarted) ||
+            isStatusInProgress;
         final bool rideCompleted =
-            state is MyPublishRideDetailsLoaded && state.rideCompleted;
+            (state is MyPublishRideDetailsLoaded && state.rideCompleted) ||
+            isStatusCompleted;
+
+        if (rideCompleted) {
+          return const SizedBox.shrink();
+        }
 
         return Container(
           width: double.infinity,

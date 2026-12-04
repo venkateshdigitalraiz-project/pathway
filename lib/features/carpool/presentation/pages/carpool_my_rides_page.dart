@@ -916,10 +916,18 @@ class _PublishedRideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isUpcoming = ride.status == CarpoolRideStatus.upcoming;
+    final isCompleted =
+        ride.status == CarpoolRideStatus.completed ||
+        ride.rawStatus?.trim().toLowerCase() == 'completed';
+    final isUpcoming =
+        ride.status == CarpoolRideStatus.upcoming && !isCompleted;
     final isNearOrExactTime = isNearOrExactDepartureTime(ride.departure);
     final originInfo = _resolveLocation(ride.from, ride.originCity);
     final destInfo = _resolveLocation(ride.to, ride.destinationCity);
+    final stopNames = (ride.stopovers ?? const [])
+        .map((s) => (s['city'] ?? s['address'] ?? '').toString().trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
 
     return Container(
       decoration: BoxDecoration(
@@ -942,7 +950,7 @@ class _PublishedRideCard extends StatelessWidget {
           Row(
             children: [
               // Status Pill
-              _buildStatusBadge(ride.status),
+              _buildStatusBadge(ride.status, rawStatus: ride.rawStatus),
               const SizedBox(width: 8),
 
               // Total Bookings Pill
@@ -1026,6 +1034,30 @@ class _PublishedRideCard extends StatelessWidget {
               ],
 
               const Spacer(),
+              if (ride.rideCode != null && ride.rideCode!.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF6F3FE),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: const Color(0xFFEDE8FF),
+                      width: 1,
+                    ),
+                  ),
+                  child: Text(
+                    ride.rideCode!,
+                    style: const TextStyle(
+                      color: Color(0xFF5D24F7),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 10.5,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ),
             ],
           ),
 
@@ -1033,40 +1065,69 @@ class _PublishedRideCard extends StatelessWidget {
 
           // 2. Departure Date & Time Row with Icon
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: const Color(0xFFF6F3FE),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Row(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 6,
               children: [
-                const Icon(
-                  Icons.calendar_month_rounded,
-                  size: 16,
-                  color: Color(0xFF5D24F7),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.calendar_month_rounded,
+                      size: 16,
+                      color: Color(0xFF5D24F7),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      CarpoolFormatters.headline(ride.departure),
+                      style: const TextStyle(
+                        color: Color(0xFF140D43),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  CarpoolFormatters.headline(ride.departure),
-                  style: const TextStyle(
-                    color: Color(0xFF140D43),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
                   ),
-                ),
-                const Spacer(),
-                const Icon(
-                  Icons.schedule_rounded,
-                  size: 15,
-                  color: Color(0xFF5D24F7),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${ride.distanceKm} km',
-                  style: const TextStyle(
-                    color: Color(0xFF5D24F7),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFEDE8FF)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.schedule_rounded,
+                        size: 14,
+                        color: Color(0xFF5D24F7),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        ride.estimatedDuration.isNotEmpty
+                            ? '${ride.estimatedDuration} • ${ride.displayDistance.isNotEmpty ? ride.displayDistance : '${ride.distanceKm} km'}'
+                            : (ride.displayDistance.isNotEmpty
+                                  ? ride.displayDistance
+                                  : '${ride.distanceKm} km'),
+                        style: const TextStyle(
+                          color: Color(0xFF5D24F7),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -1137,7 +1198,33 @@ class _PublishedRideCard extends StatelessWidget {
                         city: originInfo.city,
                         isOrigin: true,
                       ),
-                      const SizedBox(height: 12),
+                      if (stopNames.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.alt_route_rounded,
+                              size: 13,
+                              color: Color(0xFF7C3AED),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                'Via ${stopNames.join(' • ')}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF6B658C),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                      ] else
+                        const SizedBox(height: 12),
                       _buildLocationItem(
                         place: destInfo.place,
                         city: destInfo.city,
@@ -1198,7 +1285,9 @@ class _PublishedRideCard extends StatelessWidget {
                 _dividerVertical(),
                 _metricColumn(
                   'Seats Left',
-                  '${ride.seats}',
+                  ride.totalSeats != null && ride.totalSeats! > 0
+                      ? '${ride.seats}/${ride.totalSeats}'
+                      : '${ride.seats}',
                   color: const Color(0xFF140D43),
                 ),
                 _dividerVertical(),
@@ -1210,6 +1299,53 @@ class _PublishedRideCard extends StatelessWidget {
               ],
             ),
           ),
+
+          if (isCompleted && ride.totalBookings > 0) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: ride.allPassengersRated
+                    ? const Color(0xFFECFDF5)
+                    : const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: ride.allPassengersRated
+                      ? const Color(0xFFA7F3D0)
+                      : const Color(0xFFFDE68A),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    ride.allPassengersRated
+                        ? Icons.verified_rounded
+                        : Icons.star_half_rounded,
+                    size: 16,
+                    color: ride.allPassengersRated
+                        ? const Color(0xFF059669)
+                        : const Color(0xFFD97706),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      ride.allPassengersRated
+                          ? 'All passengers rated (${ride.ratedPassengersCount}/${ride.totalBookings})'
+                          : '${ride.pendingRatingsCount} pending passenger rating${ride.pendingRatingsCount == 1 ? '' : 's'} (${ride.ratedPassengersCount}/${ride.totalBookings} rated)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: ride.allPassengersRated
+                            ? const Color(0xFF065F46)
+                            : const Color(0xFF92400E),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
 
           const SizedBox(height: 14),
 
@@ -1252,7 +1388,7 @@ class _PublishedRideCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (isUpcoming) ...[
+              if (isUpcoming && !isCompleted) ...[
                 const SizedBox(width: 10),
                 Expanded(
                   child: GestureDetector(
@@ -1339,26 +1475,33 @@ class _PublishedRideCard extends StatelessWidget {
     return Container(width: 1, height: 26, color: const Color(0xFFE5E1F6));
   }
 
-  Widget _buildStatusBadge(CarpoolRideStatus status) {
+  Widget _buildStatusBadge(CarpoolRideStatus status, {String? rawStatus}) {
     Color bg;
     Color fg;
     String label;
-    switch (status) {
-      case CarpoolRideStatus.upcoming:
-        bg = const Color(0xFFECFDF5);
-        fg = const Color(0xFF059669);
-        label = 'Active';
-        break;
-      case CarpoolRideStatus.completed:
-        bg = const Color(0xFFEEF2FF);
-        fg = const Color(0xFF4F46E5);
-        label = 'Completed';
-        break;
-      case CarpoolRideStatus.cancelled:
-        bg = const Color(0xFFFEF2F2);
-        fg = const Color(0xFFDC2626);
-        label = 'Cancelled';
-        break;
+    final normalizedRaw = rawStatus?.toLowerCase().trim();
+    if (normalizedRaw == 'in_progress') {
+      bg = const Color(0xFFFFFBEB);
+      fg = const Color(0xFFD97706);
+      label = 'In Progress';
+    } else {
+      switch (status) {
+        case CarpoolRideStatus.upcoming:
+          bg = const Color(0xFFECFDF5);
+          fg = const Color(0xFF059669);
+          label = 'Active';
+          break;
+        case CarpoolRideStatus.completed:
+          bg = const Color(0xFFEEF2FF);
+          fg = const Color(0xFF4F46E5);
+          label = 'Completed';
+          break;
+        case CarpoolRideStatus.cancelled:
+          bg = const Color(0xFFFEF2F2);
+          fg = const Color(0xFFDC2626);
+          label = 'Cancelled';
+          break;
+      }
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

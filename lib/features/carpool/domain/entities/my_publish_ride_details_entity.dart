@@ -27,6 +27,9 @@ class MyPublishRidePassengerEntity extends Equatable {
   final String toAddress;
   final DateTime createdAt;
   final DateTime? updatedAt;
+  final bool hasRated;
+  final int? myRatingScore;
+  final String? myRatingReview;
 
   const MyPublishRidePassengerEntity({
     required this.id,
@@ -52,6 +55,9 @@ class MyPublishRidePassengerEntity extends Equatable {
     required this.toAddress,
     required this.createdAt,
     this.updatedAt,
+    this.hasRated = false,
+    this.myRatingScore,
+    this.myRatingReview,
   });
 
   bool get isCancelled {
@@ -92,6 +98,9 @@ class MyPublishRidePassengerEntity extends Equatable {
     String? toAddress,
     DateTime? createdAt,
     DateTime? updatedAt,
+    bool? hasRated,
+    int? myRatingScore,
+    String? myRatingReview,
   }) {
     return MyPublishRidePassengerEntity(
       id: id ?? this.id,
@@ -117,6 +126,9 @@ class MyPublishRidePassengerEntity extends Equatable {
       toAddress: toAddress ?? this.toAddress,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      hasRated: hasRated ?? this.hasRated,
+      myRatingScore: myRatingScore ?? this.myRatingScore,
+      myRatingReview: myRatingReview ?? this.myRatingReview,
     );
   }
 
@@ -145,6 +157,9 @@ class MyPublishRidePassengerEntity extends Equatable {
         toAddress,
         createdAt,
         updatedAt,
+        hasRated,
+        myRatingScore,
+        myRatingReview,
       ];
 }
 

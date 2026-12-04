@@ -83,6 +83,11 @@ class CarpoolRideEntity extends Equatable {
     this.tollType,
     this.tollRoute,
     this.stopovers,
+    this.rawStatus,
+    this.totalSeats,
+    this.ratedPassengersCount = 0,
+    this.pendingRatingsCount = 0,
+    this.allPassengersRated = false,
   });
 
   final String id;
@@ -112,6 +117,11 @@ class CarpoolRideEntity extends Equatable {
   final String? tollType;
   final Map<String, dynamic>? tollRoute;
   final List<Map<String, dynamic>>? stopovers;
+  final String? rawStatus;
+  final int? totalSeats;
+  final int ratedPassengersCount;
+  final int pendingRatingsCount;
+  final bool allPassengersRated;
 
   String get displayFromCity =>
       (originCity != null && originCity!.isNotEmpty) ? originCity! : from;
@@ -174,6 +184,11 @@ class CarpoolRideEntity extends Equatable {
     String? tollType,
     Map<String, dynamic>? tollRoute,
     List<Map<String, dynamic>>? stopovers,
+    String? rawStatus,
+    int? totalSeats,
+    int? ratedPassengersCount,
+    int? pendingRatingsCount,
+    bool? allPassengersRated,
   }) {
     return CarpoolRideEntity(
       id: id,
@@ -203,6 +218,11 @@ class CarpoolRideEntity extends Equatable {
       tollType: tollType ?? this.tollType,
       tollRoute: tollRoute ?? this.tollRoute,
       stopovers: stopovers ?? this.stopovers,
+      rawStatus: rawStatus ?? this.rawStatus,
+      totalSeats: totalSeats ?? this.totalSeats,
+      ratedPassengersCount: ratedPassengersCount ?? this.ratedPassengersCount,
+      pendingRatingsCount: pendingRatingsCount ?? this.pendingRatingsCount,
+      allPassengersRated: allPassengersRated ?? this.allPassengersRated,
     );
   }
 
@@ -235,6 +255,11 @@ class CarpoolRideEntity extends Equatable {
     tollType,
     tollRoute,
     stopovers,
+    rawStatus,
+    totalSeats,
+    ratedPassengersCount,
+    pendingRatingsCount,
+    allPassengersRated,
   ];
 }
 

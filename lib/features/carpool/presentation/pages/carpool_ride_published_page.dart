@@ -18,9 +18,7 @@ class CarpoolRidePublishedPage extends StatelessWidget {
 
   void _navigateToMyRides(BuildContext context) {
     try {
-      context.read<CarpoolMyRidesBloc>().add(
-        const CarpoolMyRidesStarted(),
-      );
+      context.read<CarpoolMyRidesBloc>().add(const CarpoolMyRidesStarted());
     } catch (_) {}
     try {
       context.read<CarpoolNavCubit>().select(1);
@@ -52,9 +50,7 @@ class CarpoolRidePublishedPage extends StatelessWidget {
             )..add(const CarpoolMyRidesStarted()),
           ),
         ],
-        child: Builder(
-          builder: (innerContext) => _buildScaffold(innerContext),
-        ),
+        child: Builder(builder: (innerContext) => _buildScaffold(innerContext)),
       );
     }
   }
@@ -180,44 +176,45 @@ class CarpoolRidePublishedPage extends StatelessWidget {
                         onPressed: () => _navigateToMyRides(context),
                       ),
                       const SizedBox(height: 12),
-                      GestureDetector(
-                        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Share link copied for ${ride.from} → ${ride.to}',
-                            ),
-                          ),
-                        ),
-                        child: Container(
-                          height: 50,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(25),
-                            border: Border.all(
-                              color: AppColors.primary,
-                              width: 1.6,
-                            ),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.share_rounded,
-                                color: AppColors.primary,
-                                size: 18,
-                              ),
-                              SizedBox(width: 8),
-                              Text(
-                                'Share Ride',
-                                style: TextStyle(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+
+                      // GestureDetector(
+                      //   onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                      //     SnackBar(
+                      //       content: Text(
+                      //         'Share link copied for ${ride.from} → ${ride.to}',
+                      //       ),
+                      //     ),
+                      //   ),
+                      //   child: Container(
+                      //     height: 50,
+                      //     alignment: Alignment.center,
+                      //     decoration: BoxDecoration(
+                      //       borderRadius: BorderRadius.circular(25),
+                      //       border: Border.all(
+                      //         color: AppColors.primary,
+                      //         width: 1.6,
+                      //       ),
+                      //     ),
+                      //     child: const Row(
+                      //       mainAxisSize: MainAxisSize.min,
+                      //       children: [
+                      //         Icon(
+                      //           Icons.share_rounded,
+                      //           color: AppColors.primary,
+                      //           size: 18,
+                      //         ),
+                      //         SizedBox(width: 8),
+                      //         Text(
+                      //           'Share Ride',
+                      //           style: TextStyle(
+                      //             color: AppColors.primary,
+                      //             fontWeight: FontWeight.w700,
+                      //           ),
+                      //         ),
+                      //       ],
+                      //     ),
+                      //   ),
+                      // ),
                       const SizedBox(height: 16),
                     ],
                   ),

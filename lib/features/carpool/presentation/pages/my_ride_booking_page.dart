@@ -2255,7 +2255,8 @@ class _MyRideBookingItemCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    if (booking.otpCode != null &&
+                    if (!booking.otpVerified &&
+                        booking.otpCode != null &&
                         booking.otpCode!.isNotEmpty &&
                         isConfirmed)
                       Container(
@@ -2328,7 +2329,7 @@ class _MyRideBookingItemCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                     ],
-                    if (isConfirmed)
+                    if (isConfirmed && !booking.otpVerified)
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Color(0xFFFCA5A5)),
@@ -2359,7 +2360,7 @@ class _MyRideBookingItemCard extends StatelessWidget {
                                 ),
                               ),
                       )
-                    else
+                    else if (!isConfirmed)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,

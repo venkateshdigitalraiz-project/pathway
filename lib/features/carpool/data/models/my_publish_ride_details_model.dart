@@ -44,6 +44,9 @@ class MyPublishRidePassengerModel extends MyPublishRidePassengerEntity {
     required super.toAddress,
     required super.createdAt,
     super.updatedAt,
+    super.hasRated,
+    super.myRatingScore,
+    super.myRatingReview,
   });
 
   factory MyPublishRidePassengerModel.fromJson(Map<String, dynamic> json) {
@@ -56,33 +59,28 @@ class MyPublishRidePassengerModel extends MyPublishRidePassengerEntity {
     String? avatar;
     if (json['passenger'] is Map) {
       final p = json['passenger'] as Map;
-      name = p['name']?.toString() ??
-          p['fullName']?.toString() ??
-          name;
-      phone = p['phone']?.toString() ??
-          p['phoneNumber']?.toString() ??
-          phone;
+      name = p['name']?.toString() ?? p['fullName']?.toString() ?? name;
+      phone = p['phone']?.toString() ?? p['phoneNumber']?.toString() ?? phone;
       email = p['email']?.toString();
       avatar = p['avatar']?.toString();
     } else if (json['user'] is Map) {
       final u = json['user'] as Map;
-      name = u['name']?.toString() ??
-          u['fullName']?.toString() ??
-          name;
-      phone = u['phone']?.toString() ??
-          u['phoneNumber']?.toString() ??
-          phone;
+      name = u['name']?.toString() ?? u['fullName']?.toString() ?? name;
+      phone = u['phone']?.toString() ?? u['phoneNumber']?.toString() ?? phone;
       email = u['email']?.toString();
       avatar = u['avatar']?.toString();
     } else {
-      name = json['passengerName']?.toString() ??
+      name =
+          json['passengerName']?.toString() ??
           json['userName']?.toString() ??
           name;
-      phone = json['passengerPhone']?.toString() ??
+      phone =
+          json['passengerPhone']?.toString() ??
           json['phone']?.toString() ??
           phone;
       email = json['passengerEmail']?.toString() ?? json['email']?.toString();
-      avatar = json['passengerAvatar']?.toString() ?? json['avatar']?.toString();
+      avatar =
+          json['passengerAvatar']?.toString() ?? json['avatar']?.toString();
     }
 
     DateTime created = DateTime.now();
@@ -110,21 +108,60 @@ class MyPublishRidePassengerModel extends MyPublishRidePassengerEntity {
     final rawId = json['id']?.toString() ?? json['_id']?.toString() ?? '';
     final fallbackCode = rawId.length >= 4 ? rawId.substring(0, 4) : rawId;
 
+    final dynamic rawRatingObj =
+        json['myRating'] ?? json['driverRating'] ?? json['rating'];
+    int? myRatingScore;
+    String? myRatingReview;
+    if (rawRatingObj is Map) {
+      myRatingScore =
+          (rawRatingObj['score'] as num?)?.toInt() ??
+          (rawRatingObj['rating'] as num?)?.toInt();
+      final rev =
+          rawRatingObj['review']?.toString().trim() ??
+          rawRatingObj['comment']?.toString().trim();
+      if (rev != null && rev.isNotEmpty) {
+        myRatingReview = rev;
+      }
+    } else if (rawRatingObj is num) {
+      myRatingScore = rawRatingObj.toInt();
+    }
+    myRatingScore ??= (json['ratingScore'] as num?)?.toInt();
+    final directReview =
+        (json['review'] ?? json['ratingReview'] ?? json['comment'])
+            ?.toString()
+            .trim();
+    if ((myRatingReview == null || myRatingReview.isEmpty) &&
+        directReview != null &&
+        directReview.isNotEmpty) {
+      myRatingReview = directReview;
+    }
+
+    final bool hasRated =
+        json['hasRated'] == true ||
+        json['isRated'] == true ||
+        json['driverRated'] == true ||
+        (myRatingScore != null && myRatingScore > 0);
+
     return MyPublishRidePassengerModel(
       id: rawId,
       rideId: json['rideId']?.toString() ?? '',
       bookingCode: json['bookingCode']?.toString() ?? 'BK-$fallbackCode',
-      passengerId: json['passengerId']?.toString() ??
-          (json['passenger'] is Map ? json['passenger']['id']?.toString() : null) ??
+      passengerId:
+          json['passengerId']?.toString() ??
+          (json['passenger'] is Map
+              ? json['passenger']['id']?.toString()
+              : null) ??
           '',
       passengerName: name,
       passengerPhone: phone,
       passengerEmail: email,
       passengerAvatar: avatar,
-      seatsBooked: (json['seatsBooked'] as num?)?.toInt() ??
+      seatsBooked:
+          (json['seatsBooked'] as num?)?.toInt() ??
           (json['seats'] as num?)?.toInt() ??
           1,
-      totalAmount: (json['totalAmount'] as num?)?.toInt() ??
+      totalAmount:
+          (json['totalAmount'] as num?)?.toInt() ??
           (json['amount'] as num?)?.toInt() ??
           0,
       paymentStatus: json['paymentStatus']?.toString() ?? 'paid',
@@ -133,7 +170,8 @@ class MyPublishRidePassengerModel extends MyPublishRidePassengerEntity {
       cancelledBy: json['cancelledBy']?.toString(),
       cancellationReason: json['cancellationReason']?.toString(),
       refundedAt: refundedAt,
-      bookingStatus: json['bookingStatus']?.toString() ??
+      bookingStatus:
+          json['bookingStatus']?.toString() ??
           json['status']?.toString() ??
           'confirmed',
       otpVerified: json['otpVerified'] == true,
@@ -142,6 +180,9 @@ class MyPublishRidePassengerModel extends MyPublishRidePassengerEntity {
       toAddress: to,
       createdAt: created,
       updatedAt: updatedAt,
+      hasRated: hasRated,
+      myRatingScore: myRatingScore,
+      myRatingReview: myRatingReview,
     );
   }
 }
@@ -212,9 +253,8 @@ class MyPublishRideDetailsModel extends MyPublishRideDetailsEntity {
     if (json['origin'] is Map) {
       final o = json['origin'] as Map;
       originAddr = o['address']?.toString() ?? o['city']?.toString() ?? '';
-      originCity = o['city']?.toString() ??
-          json['originCity']?.toString() ??
-          originAddr;
+      originCity =
+          o['city']?.toString() ?? json['originCity']?.toString() ?? originAddr;
       originState ??= o['state']?.toString();
       originLocality ??= o['locality']?.toString();
       originLat = (o['lat'] as num?)?.toDouble();
@@ -238,7 +278,8 @@ class MyPublishRideDetailsModel extends MyPublishRideDetailsEntity {
     if (json['destination'] is Map) {
       final d = json['destination'] as Map;
       destAddr = d['address']?.toString() ?? d['city']?.toString() ?? '';
-      destCity = d['city']?.toString() ??
+      destCity =
+          d['city']?.toString() ??
           json['destinationCity']?.toString() ??
           destAddr;
       destState ??= d['state']?.toString();
@@ -255,7 +296,7 @@ class MyPublishRideDetailsModel extends MyPublishRideDetailsEntity {
 
     // Publisher parsing
     String pubId = json['publisherId']?.toString() ?? '';
-    String pubName = 'User 3210';
+    String pubName = '';
     String pubPhone = '';
     String? pubAvatar;
 
@@ -294,16 +335,19 @@ class MyPublishRideDetailsModel extends MyPublishRideDetailsEntity {
     // API returns { "status": "success", "data": { "ride": { ... }, "bookings": [ ... ], "totalPassengers": 3, "totalSeatsOccupied": 5 } }
     final List<MyPublishRidePassengerModel> bookings = [];
     dynamic rawBookings;
-    if (rootData?['bookings'] is List && (rootData!['bookings'] as List).isNotEmpty) {
+    if (rootData?['bookings'] is List &&
+        (rootData!['bookings'] as List).isNotEmpty) {
       rawBookings = rootData['bookings'];
-    } else if (json['bookings'] is List && (json['bookings'] as List).isNotEmpty) {
+    } else if (json['bookings'] is List &&
+        (json['bookings'] as List).isNotEmpty) {
       rawBookings = json['bookings'];
     } else if (rootData?['bookings'] is List) {
       rawBookings = rootData!['bookings'];
     } else if (json['bookings'] is List) {
       rawBookings = json['bookings'];
     } else {
-      rawBookings = rootData?['passengers'] ??
+      rawBookings =
+          rootData?['passengers'] ??
           json['passengers'] ??
           rootData?['passengerList'] ??
           json['passengerList'];
@@ -314,9 +358,11 @@ class MyPublishRideDetailsModel extends MyPublishRideDetailsEntity {
         if (item is Map<String, dynamic>) {
           bookings.add(MyPublishRidePassengerModel.fromJson(item));
         } else if (item is Map) {
-          bookings.add(MyPublishRidePassengerModel.fromJson(
-            item.map((k, v) => MapEntry(k.toString(), v)),
-          ));
+          bookings.add(
+            MyPublishRidePassengerModel.fromJson(
+              item.map((k, v) => MapEntry(k.toString(), v)),
+            ),
+          );
         }
       }
     }
@@ -326,12 +372,14 @@ class MyPublishRideDetailsModel extends MyPublishRideDetailsEntity {
         (json['availableSeats'] as num?)?.toInt() ?? totalSeats;
 
     // Total seats occupied: Prefer rootData['totalSeatsOccupied'] (e.g. 5)
-    int totalOccupied = (rootData?['totalSeatsOccupied'] as num?)?.toInt() ??
+    int totalOccupied =
+        (rootData?['totalSeatsOccupied'] as num?)?.toInt() ??
         (json['totalSeatsOccupied'] as num?)?.toInt() ??
         (totalSeats - availableSeats).clamp(0, totalSeats);
 
     // Total passengers: Prefer rootData['totalPassengers'] (e.g. 3)
-    int totalPassengers = (rootData?['totalPassengers'] as num?)?.toInt() ??
+    int totalPassengers =
+        (rootData?['totalPassengers'] as num?)?.toInt() ??
         (json['totalPassengers'] as num?)?.toInt() ??
         bookings.length;
 
@@ -340,8 +388,10 @@ class MyPublishRideDetailsModel extends MyPublishRideDetailsEntity {
       if (totalPassengers == 0) {
         totalPassengers = bookings.length;
       }
-      final computedOccupied =
-          bookings.fold<int>(0, (sum, b) => sum + b.seatsBooked);
+      final computedOccupied = bookings.fold<int>(
+        0,
+        (sum, b) => sum + b.seatsBooked,
+      );
       if (totalOccupied == 0 && computedOccupied > 0) {
         totalOccupied = computedOccupied;
       }
@@ -350,30 +400,34 @@ class MyPublishRideDetailsModel extends MyPublishRideDetailsEntity {
     // Stopovers parsing:
     // API returns "stopover": [ { "order": 1, "city": "Choutuppal", ... } ] or "stops"
     final List<CarpoolStopoverEntity> stopovers = [];
-    final rawStopovers =
-        json['stopover'] ?? json['stops'] ?? json['stopovers'];
+    final rawStopovers = json['stopover'] ?? json['stops'] ?? json['stopovers'];
     if (rawStopovers is List) {
       for (int i = 0; i < rawStopovers.length; i++) {
         final item = rawStopovers[i];
         if (item is Map<String, dynamic>) {
-          stopovers.add(CarpoolStopoverEntity.fromJson({
-            ...item,
-            if (!item.containsKey('order') && !item.containsKey('stopOrder'))
-              'order': i + 1,
-          }));
+          stopovers.add(
+            CarpoolStopoverEntity.fromJson({
+              ...item,
+              if (!item.containsKey('order') && !item.containsKey('stopOrder'))
+                'order': i + 1,
+            }),
+          );
         } else if (item is Map) {
           final m = item.map((k, v) => MapEntry(k.toString(), v));
-          stopovers.add(CarpoolStopoverEntity.fromJson({
-            ...m,
-            if (!m.containsKey('order') && !m.containsKey('stopOrder'))
-              'order': i + 1,
-          }));
+          stopovers.add(
+            CarpoolStopoverEntity.fromJson({
+              ...m,
+              if (!m.containsKey('order') && !m.containsKey('stopOrder'))
+                'order': i + 1,
+            }),
+          );
         }
       }
     }
     stopovers.sort((a, b) => a.order.compareTo(b.order));
 
-    final totalDist = (json['totalDistance'] as num?)?.toDouble() ??
+    final totalDist =
+        (json['totalDistance'] as num?)?.toDouble() ??
         (json['distanceKm'] as num?)?.toDouble() ??
         (json['toll_route'] is Map
             ? (json['toll_route']['distance'] as num?)?.toDouble()
@@ -383,7 +437,8 @@ class MyPublishRideDetailsModel extends MyPublishRideDetailsEntity {
         ? json['hasToll'] as bool
         : (json['toll_type']?.toString().toLowerCase() == 'toll');
 
-    final tollType = json['toll_type']?.toString() ??
+    final tollType =
+        json['toll_type']?.toString() ??
         (json['toll_route'] is Map
             ? json['toll_route']['type']?.toString()
             : null);
@@ -393,8 +448,9 @@ class MyPublishRideDetailsModel extends MyPublishRideDetailsEntity {
         : null;
 
     final rawRideId = json['id']?.toString() ?? json['_id']?.toString() ?? '';
-    final rideCodeFallback =
-        rawRideId.length >= 4 ? rawRideId.substring(0, 4) : rawRideId;
+    final rideCodeFallback = rawRideId.length >= 4
+        ? rawRideId.substring(0, 4)
+        : rawRideId;
 
     return MyPublishRideDetailsModel(
       id: rawRideId,
@@ -423,7 +479,8 @@ class MyPublishRideDetailsModel extends MyPublishRideDetailsEntity {
       pricePerSeat: (json['pricePerSeat'] as num?)?.toInt() ?? 0,
       vehicleModel: json['vehicleModel']?.toString() ?? 'Toyota',
       vehicleNumber: json['vehicleNumber']?.toString() ?? 'Verified Car',
-      notes: json['notes']?.toString() ?? 'Direct highway drive, air-conditioned.',
+      notes:
+          json['notes']?.toString() ?? 'Direct highway drive, air-conditioned.',
       status: json['status']?.toString() ?? 'active',
       createdAt: createdAt,
       updatedAt: updatedAt,
