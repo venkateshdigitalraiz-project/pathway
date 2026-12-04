@@ -1505,7 +1505,6 @@ class _MyPublishRideDetailsView extends StatelessWidget {
         (passenger.myRatingScore != null && passenger.myRatingScore! > 0)
         ? passenger.myRatingScore
         : null;
-    final String reviewText = passenger.myRatingReview?.trim() ?? '';
     final bool hasRated = passenger.hasRated || score != null;
 
     if (hasRated) {

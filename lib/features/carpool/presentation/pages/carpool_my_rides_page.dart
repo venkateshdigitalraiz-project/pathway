@@ -374,7 +374,7 @@ class _CarpoolMyRidesPageState extends State<CarpoolMyRidesPage> {
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
                             color: const Color(0xFFEBE6FC),
-                            borderRadius: BorderRadius.circular(26),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                           child: Row(
                             children: [
@@ -398,7 +398,7 @@ class _CarpoolMyRidesPageState extends State<CarpoolMyRidesPage> {
                                               end: Alignment.bottomRight,
                                             )
                                           : null,
-                                      borderRadius: BorderRadius.circular(22),
+                                      borderRadius: BorderRadius.circular(16),
                                       boxShadow: s.tabIndex == 0
                                           ? [
                                               BoxShadow(
@@ -416,7 +416,7 @@ class _CarpoolMyRidesPageState extends State<CarpoolMyRidesPage> {
                                           MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          'Active & Upcoming',
+                                          'Active',
                                           style: TextStyle(
                                             color: s.tabIndex == 0
                                                 ? Colors.white
@@ -476,7 +476,7 @@ class _CarpoolMyRidesPageState extends State<CarpoolMyRidesPage> {
                                               end: Alignment.bottomRight,
                                             )
                                           : null,
-                                      borderRadius: BorderRadius.circular(22),
+                                      borderRadius: BorderRadius.circular(16),
                                       boxShadow: s.tabIndex == 1
                                           ? [
                                               BoxShadow(
@@ -494,7 +494,7 @@ class _CarpoolMyRidesPageState extends State<CarpoolMyRidesPage> {
                                           MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          'Past & Completed',
+                                          'Completed',
                                           style: TextStyle(
                                             color: s.tabIndex == 1
                                                 ? Colors.white
@@ -948,101 +948,109 @@ class _PublishedRideCard extends StatelessWidget {
         children: [
           // 1. Top Badges Row (Status, Bookings Badge, Ride ID)
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Status Pill
-              _buildStatusBadge(ride.status, rawStatus: ride.rawStatus),
-              const SizedBox(width: 8),
-
-              // Total Bookings Pill
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  gradient: ride.totalBookings > 0
-                      ? const LinearGradient(
-                          colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
-                        )
-                      : null,
-                  color: ride.totalBookings == 0
-                      ? const Color(0xFFF3F0FD)
-                      : null,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Icon(
-                      Icons.confirmation_number_rounded,
-                      size: 13,
-                      color: ride.totalBookings > 0
-                          ? Colors.white
-                          : const Color(0xFF5D24F7),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      ride.totalBookings > 0
-                          ? '${ride.totalBookings} Booking${ride.totalBookings > 1 ? 's' : ''}'
-                          : '0 Bookings',
-                      style: TextStyle(
-                        color: ride.totalBookings > 0
-                            ? Colors.white
-                            : const Color(0xFF5D24F7),
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11.5,
+                    // Status Pill
+                    _buildStatusBadge(ride.status, rawStatus: ride.rawStatus),
+
+                    // Total Bookings Pill
+                    Container(
+                      height: 26,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        gradient: ride.totalBookings > 0
+                            ? const LinearGradient(
+                                colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+                              )
+                            : null,
+                        color: ride.totalBookings == 0
+                            ? const Color(0xFFF3F0FD)
+                            : null,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: ride.totalBookings > 0
+                              ? Colors.transparent
+                              : const Color(0xFFDDD6FE),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.confirmation_number_rounded,
+                            size: 13,
+                            color: ride.totalBookings > 0
+                                ? Colors.white
+                                : const Color(0xFF5D24F7),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            ride.totalBookings > 0
+                                ? '${ride.totalBookings} Booking${ride.totalBookings > 1 ? 's' : ''}'
+                                : '0 Bookings',
+                            style: TextStyle(
+                              color: ride.totalBookings > 0
+                                  ? Colors.white
+                                  : const Color(0xFF5D24F7),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+
+                    if (isUpcoming && isNearOrExactTime)
+                      Container(
+                        height: 26,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: const Color(0xFF10B981).withOpacity(0.4),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.bolt_rounded,
+                              size: 13,
+                              color: Color(0xFF059669),
+                            ),
+                            SizedBox(width: 3),
+                            Text(
+                              'Ready to Start',
+                              style: TextStyle(
+                                color: Color(0xFF059669),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
-
-              if (isUpcoming && isNearOrExactTime) ...[
+              if (ride.rideCode != null && ride.rideCode!.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFF10B981).withOpacity(0.4),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.bolt_rounded,
-                        size: 13,
-                        color: Color(0xFF059669),
-                      ),
-                      SizedBox(width: 3),
-                      Text(
-                        'Ready to Start',
-                        style: TextStyle(
-                          color: Color(0xFF059669),
-                          fontWeight: FontWeight.w800,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-
-              const Spacer(),
-              if (ride.rideCode != null && ride.rideCode!.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
+                  height: 26,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF6F3FE),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: const Color(0xFFEDE8FF),
                       width: 1,
@@ -1053,11 +1061,12 @@ class _PublishedRideCard extends StatelessWidget {
                     style: const TextStyle(
                       color: Color(0xFF5D24F7),
                       fontWeight: FontWeight.w700,
-                      fontSize: 10.5,
+                      fontSize: 11,
                       letterSpacing: 0.2,
                     ),
                   ),
                 ),
+              ],
             ],
           ),
 
@@ -1504,10 +1513,11 @@ class _PublishedRideCard extends StatelessWidget {
       }
     }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      height: 26,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: fg.withOpacity(0.25), width: 1),
       ),
       child: Row(

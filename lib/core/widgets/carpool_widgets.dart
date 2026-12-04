@@ -667,21 +667,9 @@ class CarpoolBottomNav extends StatelessWidget {
                     ),
                   ),
                 ),
-                item(
-                  3,
-                  Icons.chat_bubble_outline_rounded,
-                  'Messages',
-                  badge: unreadMessages,
-                ),
-                item(4, Icons.person_rounded, 'Profile'),
-              ] else ...[
-                item(
-                  2,
-                  Icons.chat_bubble_outline_rounded,
-                  'Messages',
-                  badge: unreadMessages,
-                ),
                 item(3, Icons.person_rounded, 'Profile'),
+              ] else ...[
+                item(2, Icons.person_rounded, 'Profile'),
               ],
             ],
           ),

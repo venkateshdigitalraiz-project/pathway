@@ -14,15 +14,24 @@ import '../../domain/entities/carpool_settings_entity.dart';
 import '../bloc/carpool_settings_bloc.dart';
 import '../bloc/my_ride_booking_bloc.dart';
 import '../widgets/carpool_chat_detail_page.dart';
+import 'carpool_shell_page.dart';
 import 'search_booking_rider_page.dart';
 
 class MyRideBookingPage extends StatelessWidget {
-  const MyRideBookingPage({super.key});
+  final bool returnToHomeOnBack;
 
-  static Future<void> show(BuildContext context) {
-    return Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const MyRideBookingPage()));
+  const MyRideBookingPage({super.key, this.returnToHomeOnBack = false});
+
+  static Future<void> show(
+    BuildContext context, {
+    bool returnToHomeOnBack = false,
+  }) {
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            MyRideBookingPage(returnToHomeOnBack: returnToHomeOnBack),
+      ),
+    );
   }
 
   @override
@@ -34,13 +43,15 @@ class MyRideBookingPage extends StatelessWidget {
         cancelBooking: CancelMyRideBookingUseCase(repo),
         rateRide: RateRideUseCase(repo),
       )..add(const MyRideBookingStarted()),
-      child: const _MyRideBookingView(),
+      child: _MyRideBookingView(returnToHomeOnBack: returnToHomeOnBack),
     );
   }
 }
 
 class _MyRideBookingView extends StatefulWidget {
-  const _MyRideBookingView();
+  final bool returnToHomeOnBack;
+
+  const _MyRideBookingView({this.returnToHomeOnBack = false});
 
   @override
   State<_MyRideBookingView> createState() => _MyRideBookingViewState();
@@ -1381,10 +1392,30 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
     );
   }
 
+  void _handleBack(BuildContext context) {
+    if (widget.returnToHomeOnBack) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => const CarpoolShellPage(initialIndex: 0),
+        ),
+        (route) => route.isFirst,
+      );
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
+    return PopScope(
+      canPop: !widget.returnToHomeOnBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && widget.returnToHomeOnBack) {
+          _handleBack(context);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -1426,7 +1457,7 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
                             color: Color(0xFF140D43),
                             size: 20,
                           ),
-                          onPressed: () => Navigator.of(context).pop(),
+                          onPressed: () => _handleBack(context),
                         ),
                         const SizedBox(width: 4),
                         Expanded(
@@ -1707,6 +1738,7 @@ class _MyRideBookingViewState extends State<_MyRideBookingView> {
             },
           ),
         ),
+      ),
       ),
     );
   }
@@ -2657,47 +2689,9 @@ class _InlineCompletedReviewSectionState
       final int displayScore = (widget.booking.myRating?.score ?? 0) > 0
           ? widget.booking.myRating!.score
           : _rating;
-      final String displayReview =
-          (widget.booking.myRating?.review != null &&
-              widget.booking.myRating!.review!.trim().isNotEmpty)
-          ? widget.booking.myRating!.review!.trim()
-          : _controller.text.trim();
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Container(
-          //   width: double.infinity,
-          //   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          //   decoration: BoxDecoration(
-          //     color: const Color(0xFFECFDF5),
-          //     borderRadius: BorderRadius.circular(12),
-          //     border: Border.all(color: const Color(0xFFA7F3D0)),
-          //   ),
-          //   child: Row(
-          //     children: [
-          //       const Icon(
-          //         Icons.check_circle_rounded,
-          //         size: 18,
-          //         color: Color(0xFF059669),
-          //       ),
-          //       const SizedBox(width: 8),
-          //       Expanded(
-          //         child: Text(
-          //           displayReview.isNotEmpty
-          //               ? 'Reviewed ($displayScore/5) • "$displayReview"'
-          //               : 'Review submitted • Rating: $displayScore/5',
-          //           style: const TextStyle(
-          //             fontSize: 12.5,
-          //             fontWeight: FontWeight.w700,
-          //             color: Color(0xFF065F46),
-          //           ),
-          //           maxLines: 2,
-          //           overflow: TextOverflow.ellipsis,
-          //         ),
-          //       ),
-          //     ],
-          //   ),
-          // ),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(12),

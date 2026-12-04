@@ -11,9 +11,11 @@ import '../../domain/entities/search_booking_details_entity.dart';
 import '../../domain/usecases/get_search_booking_details_usecase.dart';
 import '../../domain/usecases/search_booking_rider_usecases.dart';
 import '../bloc/search_booking_details_bloc.dart';
+import 'my_ride_booking_page.dart';
 
 /// Aliases to support exact user naming conventions: `searchbookingdetails`
-typedef searchbookingdetails = SearchBookingDetailsPage;
+// ignore: camel_case_types
+// typedef searchbookingdetails = SearchBookingDetailsPage;
 typedef SearchBookingDetails = SearchBookingDetailsPage;
 
 class SearchBookingDetailsPage extends StatelessWidget {
@@ -242,7 +244,11 @@ class _SearchBookingDetailsViewState extends State<_SearchBookingDetailsView> {
 
         if (mounted) {
           _snack('Seat booked successfully!');
-          Navigator.of(context).pop(true);
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => const MyRideBookingPage(returnToHomeOnBack: true),
+            ),
+          );
         }
       } catch (e) {
         if (mounted) {
@@ -274,216 +280,231 @@ class _SearchBookingDetailsViewState extends State<_SearchBookingDetailsView> {
         ),
         child: SafeArea(
           bottom: false,
-          child: BlocConsumer<SearchBookingDetailsBloc, SearchBookingDetailsState>(
-            listener: (context, state) {
-              if (state.errorMessage != null &&
-                  state.errorMessage!.isNotEmpty) {
-                _snack(state.errorMessage!, isError: true);
-              }
-            },
-            builder: (context, state) {
-              final ride = state.ride;
+          child:
+              BlocConsumer<SearchBookingDetailsBloc, SearchBookingDetailsState>(
+                listener: (context, state) {
+                  if (state.errorMessage != null &&
+                      state.errorMessage!.isNotEmpty) {
+                    _snack(state.errorMessage!, isError: true);
+                  }
+                },
+                builder: (context, state) {
+                  final ride = state.ride;
 
-              return Column(
-                children: [
-                  // 1. Top Navigation Bar
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                    child: Row(
-                      children: [
-                        GestureDetector(
-                          onTap: () => Navigator.of(context).pop(),
-                          behavior: HitTestBehavior.opaque,
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: const Color(0xFFEDE8FF),
-                                width: 1.1,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF4C1CDD).withOpacity(0.06),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
+                  return Column(
+                    children: [
+                      // 1. Top Navigation Bar
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                        child: Row(
+                          children: [
+                            GestureDetector(
+                              onTap: () => Navigator.of(context).pop(),
+                              behavior: HitTestBehavior.opaque,
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: const Color(0xFFEDE8FF),
+                                    width: 1.1,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(
+                                        0xFF4C1CDD,
+                                      ).withOpacity(0.06),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              color: Color(0xFF140D43),
-                              size: 18,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Ride Details',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
+                                child: const Icon(
+                                  Icons.arrow_back_ios_new_rounded,
                                   color: Color(0xFF140D43),
-                                  letterSpacing: -0.3,
+                                  size: 18,
                                 ),
                               ),
-                              if (ride != null && ride.rideCode.isNotEmpty)
-                                Text(
-                                  ride.rideCode,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF5D24F7),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: const Color(0xFFA7F3D0),
-                              width: 1,
                             ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.check_circle_rounded,
-                                size: 13,
-                                color: Color(0xFF059669),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                (ride?.status.toUpperCase() == 'ACTIVE' ||
-                                        ride?.status.toUpperCase() == 'SUCCESS')
-                                    ? 'Active'
-                                    : (ride?.status.isNotEmpty == true
-                                        ? ride!.status
-                                        : 'Verified'),
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF059669),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // 2. Main Content
-                  Expanded(
-                    child: state.status == CarpoolStatus.loading && ride == null
-                        ? const Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                CircularProgressIndicator(
-                                  color: Color(0xFF5D24F7),
-                                  strokeWidth: 3,
-                                ),
-                                SizedBox(height: 14),
-                                Text(
-                                  'Loading ride details…',
-                                  style: TextStyle(
-                                    color: Color(0xFF6B658C),
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : ride == null
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(32),
+                            const SizedBox(width: 14),
+                            Expanded(
                               child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Ride Details',
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF140D43),
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                  if (ride != null && ride.rideCode.isNotEmpty)
+                                    Text(
+                                      ride.rideCode,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF5D24F7),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFECFDF5),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFFA7F3D0),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const Icon(
-                                    Icons.error_outline_rounded,
-                                    size: 48,
-                                    color: Color(0xFFEF4444),
+                                    Icons.check_circle_rounded,
+                                    size: 13,
+                                    color: Color(0xFF059669),
                                   ),
-                                  const SizedBox(height: 12),
-                                  const Text(
-                                    'Could not load ride details',
-                                    style: TextStyle(
-                                      fontSize: 16,
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    (ride?.status.toUpperCase() == 'ACTIVE' ||
+                                            ride?.status.toUpperCase() ==
+                                                'SUCCESS')
+                                        ? 'Active'
+                                        : (ride?.status.isNotEmpty == true
+                                              ? ride!.status
+                                              : 'Verified'),
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF140D43),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  ElevatedButton(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF5D24F7),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                    ),
-                                    onPressed: () => context
-                                        .read<SearchBookingDetailsBloc>()
-                                        .add(
-                                          SearchBookingDetailsStarted(
-                                            widget.rideId,
-                                          ),
-                                        ),
-                                    child: const Text(
-                                      'Retry',
-                                      style: TextStyle(color: Colors.white),
+                                      color: Color(0xFF059669),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          )
-                        : ListView(
-                            padding: const EdgeInsets.fromLTRB(18, 6, 18, 120),
-                            physics: const BouncingScrollPhysics(),
-                            children: [
-                              // Route, Journey Duration, Distance & Stopovers
-                              _buildRouteCard(ride),
-                              const SizedBox(height: 14),
+                          ],
+                        ),
+                      ),
 
-                              // Departure Time & Available Seats
-                              _buildTimeCard(ride),
-                              const SizedBox(height: 14),
+                      // 2. Main Content
+                      Expanded(
+                        child:
+                            state.status == CarpoolStatus.loading &&
+                                ride == null
+                            ? const Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    CircularProgressIndicator(
+                                      color: Color(0xFF5D24F7),
+                                      strokeWidth: 3,
+                                    ),
+                                    SizedBox(height: 14),
+                                    Text(
+                                      'Loading ride details…',
+                                      style: TextStyle(
+                                        color: Color(0xFF6B658C),
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : ride == null
+                            ? Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(32),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.error_outline_rounded,
+                                        size: 48,
+                                        color: Color(0xFFEF4444),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      const Text(
+                                        'Could not load ride details',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF140D43),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(
+                                            0xFF5D24F7,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                          ),
+                                        ),
+                                        onPressed: () => context
+                                            .read<SearchBookingDetailsBloc>()
+                                            .add(
+                                              SearchBookingDetailsStarted(
+                                                widget.rideId,
+                                              ),
+                                            ),
+                                        child: const Text(
+                                          'Retry',
+                                          style: TextStyle(color: Colors.white),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : ListView(
+                                padding: const EdgeInsets.fromLTRB(
+                                  18,
+                                  6,
+                                  18,
+                                  120,
+                                ),
+                                physics: const BouncingScrollPhysics(),
+                                children: [
+                                  // Route, Journey Duration, Distance & Stopovers
+                                  _buildRouteCard(ride),
+                                  const SizedBox(height: 14),
 
-                              // Driver Profile Card
-                              _buildDriverCard(ride),
-                              const SizedBox(height: 14),
+                                  // Departure Time & Available Seats
+                                  _buildTimeCard(ride),
+                                  const SizedBox(height: 14),
 
-                              // Vehicle & Notes Card
-                              _buildVehicleNotesCard(ride),
-                              const SizedBox(height: 14),
+                                  // Driver Profile Card
+                                  _buildDriverCard(ride),
+                                  const SizedBox(height: 14),
 
-                              // Seat Selection & Total Payable Fare
-                              _buildFareSummaryCard(context, state, ride),
-                            ],
-                          ),
-                  ),
-                ],
-              );
-            },
-          ),
+                                  // Vehicle & Notes Card
+                                  _buildVehicleNotesCard(ride),
+                                  const SizedBox(height: 14),
+
+                                  // Seat Selection & Total Payable Fare
+                                  _buildFareSummaryCard(context, state, ride),
+                                ],
+                              ),
+                      ),
+                    ],
+                  );
+                },
+              ),
         ),
       ),
 
@@ -655,7 +676,10 @@ class _SearchBookingDetailsViewState extends State<_SearchBookingDetailsView> {
               if (ride.estimatedDuration.isNotEmpty ||
                   ride.displayDistance.isNotEmpty)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFE8F0FE),
                     borderRadius: BorderRadius.circular(10),
@@ -674,8 +698,8 @@ class _SearchBookingDetailsViewState extends State<_SearchBookingDetailsView> {
                                 ride.displayDistance.isNotEmpty)
                             ? '${ride.estimatedDuration} • ${ride.displayDistance}'
                             : (ride.estimatedDuration.isNotEmpty
-                                ? ride.estimatedDuration
-                                : ride.displayDistance),
+                                  ? ride.estimatedDuration
+                                  : ride.displayDistance),
                         style: const TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
@@ -869,11 +893,7 @@ class _SearchBookingDetailsViewState extends State<_SearchBookingDetailsView> {
               ),
               child: const Row(
                 children: [
-                  Icon(
-                    Icons.toll_rounded,
-                    size: 14,
-                    color: Color(0xFFD97706),
-                  ),
+                  Icon(Icons.toll_rounded, size: 14, color: Color(0xFFD97706)),
                   SizedBox(width: 6),
                   Text(
                     'This ride uses toll highways',

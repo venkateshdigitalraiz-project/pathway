@@ -9,14 +9,12 @@ import '../../domain/usecases/carpool_usecases.dart';
 import '../../domain/usecases/reject_booking_usecase.dart';
 import '../bloc/carpool_find_ride_bloc.dart';
 import '../bloc/carpool_home_bloc.dart';
-import '../bloc/carpool_messages_bloc.dart';
 import '../bloc/carpool_my_rides_bloc.dart';
 import '../bloc/carpool_nav_cubit.dart';
 import '../bloc/carpool_offer_ride_bloc.dart';
 import '../bloc/carpool_profile_bloc.dart';
 import '../bloc/carpool_wallet_bloc.dart';
 import 'carpool_home_page.dart';
-import 'carpool_messages_page.dart';
 import 'carpool_my_rides_page.dart';
 import 'carpool_profile_page.dart';
 
@@ -56,11 +54,6 @@ class CarpoolShellPage extends StatelessWidget {
             cancelRide: CarpoolCancelRideUseCase(repository),
           )..add(const CarpoolMyRidesStarted()),
         ),
-        BlocProvider<CarpoolMessagesBloc>(
-          create: (_) => CarpoolMessagesBloc(
-            getMessages: CarpoolGetMessagesUseCase(repository),
-          )..add(const CarpoolMessagesStarted()),
-        ),
         BlocProvider<CarpoolProfileBloc>(
           create: (_) =>
               CarpoolProfileBloc(getUser: CarpoolGetUserUseCase(repository))
@@ -89,7 +82,6 @@ class _CarpoolShellView extends StatelessWidget {
   static const List<Widget> _tabs = [
     CarpoolHomePage(),
     CarpoolMyRidesPage(),
-    CarpoolMessagesPage(),
     CarpoolProfilePage(),
   ];
 
@@ -97,18 +89,15 @@ class _CarpoolShellView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<CarpoolNavCubit, int>(
       builder: (context, index) {
+        final safeIndex = index.clamp(0, _tabs.length - 1);
         return Scaffold(
           body: CarpoolGradientBackground(
-            child: IndexedStack(index: index, children: _tabs),
+            child: IndexedStack(index: safeIndex, children: _tabs),
           ),
-          bottomNavigationBar:
-              BlocBuilder<CarpoolMessagesBloc, CarpoolMessagesState>(
-                builder: (context, messages) => CarpoolBottomNav(
-                  currentIndex: index,
-                  unreadMessages: messages.unreadCount,
-                  onTap: context.read<CarpoolNavCubit>().select,
-                ),
-              ),
+          bottomNavigationBar: CarpoolBottomNav(
+            currentIndex: safeIndex,
+            onTap: context.read<CarpoolNavCubit>().select,
+          ),
         );
       },
     );
